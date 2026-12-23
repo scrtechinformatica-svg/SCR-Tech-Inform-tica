@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <link rel="manifest" href="./manifest.json" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0D10" />
-  <title>SCR-Tech Informatica — App Local v2</title>
+  <title>SCR-Tech Informatica — App Local v2.1</title>
   <style>
     :root {
       --bg: #0B0D10;
@@ -21,18 +22,20 @@
       --danger: #EF4444;
       --radius: 14px;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
     }
     .topbar {
       position: sticky; top: 0; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 10px;
+      padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 12px calc(14px + env(safe-area-inset-left));
       background: rgba(11, 13, 16, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
@@ -41,22 +44,29 @@
     .brand strong { font-size: 15px; letter-spacing: 0.3px; }
     .brand span { font-size: 11px; color: var(--accent); font-weight: 600; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    main { max-width: 980px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    main {
+      width: 100%; max-width: 1180px; margin: 0 auto;
+      padding: 14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));
+      display: grid; gap: 12px;
+    }
+    .view-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px;
+      overflow-wrap: anywhere;
     }
     .card-title {
       margin: 0 0 10px; font-size: 14px; color: var(--text);
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
     input, select, textarea {
-      width: 100%; background: var(--input); color: var(--text);
+      width: 100%; max-width: 100%;
+      background: var(--input); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
       padding: 10px 11px; font-size: 14px; outline: none;
     }
@@ -66,14 +76,16 @@
       background: var(--surface-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
       padding: 10px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+      min-height: 40px; overflow-wrap: anywhere;
     }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.ghost { background: transparent; }
-    button.small { padding: 6px 9px; font-size: 12px; }
+    button.small { padding: 6px 9px; font-size: 12px; min-height: 34px; }
     .pill {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
       background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(10,132,255,.35);
+      white-space: nowrap;
     }
     .pill.ok { color: var(--ok); background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.35); }
     .pill.warn { color: var(--warn); background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.35); }
@@ -82,17 +94,18 @@
     .item {
       background: var(--input); border: 1px solid var(--border); border-radius: 12px;
       padding: 11px 12px; display: flex; flex-direction: column; gap: 6px;
+      overflow-wrap: anywhere;
     }
     .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .muted { color: var(--muted); font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
     .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .kpi { background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
-    .kpi .v { font-size: 16px; font-weight: 700; margin-top: 3px; }
+    .kpi .v { font-size: 15px; font-weight: 700; margin-top: 3px; overflow-wrap: anywhere; }
     .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
     .cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; }
     .cal-day {
-      min-height: 58px; border-radius: 10px; border: 1px solid var(--border);
+      min-height: 54px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--input); color: var(--text); padding: 6px;
       display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
     }
@@ -102,30 +115,45 @@
     .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }
     .dot.ok { background: var(--ok); }
     .dot.warn { background: var(--warn); }
-    .tabs {
+    .tabs-wrap {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-      display: grid; grid-template-columns: repeat(4, 1fr);
       background: #0D1015; border-top: 1px solid var(--border);
-      padding-bottom: env(safe-area-inset-bottom);
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .tabs {
+      max-width: 1180px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(4, 1fr);
     }
     .tab {
       border: 0; border-radius: 0; background: transparent; color: var(--muted);
-      padding: 11px 4px; font-size: 11px;
+      padding: 11px 4px; font-size: 11px; min-height: 52px;
     }
     .tab.active { color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
     .toast {
-      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      max-width: calc(100vw - 28px);
       background: #1B2432; color: #fff; border: 1px solid var(--accent);
       padding: 9px 14px; border-radius: 999px; font-size: 12px; z-index: 50; display: none;
     }
     .hidden { display: none !important; }
+
+    @media (max-width: 390px) {
+      .grid2, .grid3 { grid-template-columns: 1fr; }
+      .cal-day { min-height: 46px; padding: 4px; }
+    }
+    @media (min-width: 860px) {
+      .view-grid.two-col { grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1fr); }
+      .view-grid.two-col .span-2 { grid-column: 1 / -1; }
+      .cal-day { min-height: 84px; padding: 8px; }
+      .tab { font-size: 13px; }
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <strong>SCR-Tech Informatica</strong>
-      <span>MODO LOCAL • v2</span>
+      <span>MODO LOCAL • v2.1</span>
     </div>
     <div class="row-actions">
       <button class="small" onclick="exportBackup()">Exportar JSON</button>
@@ -136,7 +164,7 @@
 
   <main>
     <!-- 1. ORÇAMENTOS + CLIENTES -->
-    <section id="view-orcamentos" style="display:grid; gap:12px;">
+    <section id="view-orcamentos" class="view-grid two-col">
       <div class="card">
         <h3 class="card-title">Novo Orçamento <span class="pill" id="orc-num">ORC-001</span></h3>
         <div class="grid2">
@@ -168,19 +196,20 @@
         <div id="orc-itens-preview" class="list" style="margin-top:10px;"></div>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">Orçamentos Salvos</h3>
-        <div id="lista-orcamentos" class="list"></div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">Clientes Salvos</h3>
-        <div id="lista-clientes" class="list"></div>
+      <div class="list">
+        <div class="card">
+          <h3 class="card-title">Orçamentos Salvos</h3>
+          <div id="lista-orcamentos" class="list"></div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Clientes Salvos</h3>
+          <div id="lista-clientes" class="list"></div>
+        </div>
       </div>
     </section>
 
     <!-- 2. ORDENS DE SERVIÇO -->
-    <section id="view-os" class="hidden" style="display:grid; gap:12px;">
+    <section id="view-os" class="view-grid two-col hidden">
       <div class="card">
         <h3 class="card-title">Nova / Editar Ordem de Serviço <span class="pill" id="os-num">OS-001</span></h3>
         <input type="hidden" id="os-edit-id" />
@@ -228,7 +257,7 @@
     </section>
 
     <!-- 3. CALENDÁRIO COMPLETO -->
-    <section id="view-agenda" class="hidden" style="display:grid; gap:12px;">
+    <section id="view-agenda" class="view-grid two-col hidden">
       <div class="card">
         <div class="cal-head">
           <button class="small" onclick="shiftMonth(-1)">◀</button>
@@ -259,7 +288,7 @@
     </section>
 
     <!-- 4. REDES -->
-    <section id="view-redes" class="hidden" style="display:grid; gap:12px;">
+    <section id="view-redes" class="view-grid two-col hidden">
       <div class="card">
         <h3 class="card-title">Diagnóstico de Rede</h3>
         <div class="grid3">
@@ -289,12 +318,14 @@
     </section>
   </main>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="orcamentos" onclick="switchTab('orcamentos')">Orçamentos</button>
-    <button class="tab" data-tab="os" onclick="switchTab('os')">OS</button>
-    <button class="tab" data-tab="agenda" onclick="switchTab('agenda')">Calendário</button>
-    <button class="tab" data-tab="redes" onclick="switchTab('redes')">Redes</button>
-  </nav>
+  <div class="tabs-wrap">
+    <nav class="tabs">
+      <button class="tab active" data-tab="orcamentos" onclick="switchTab('orcamentos')">Orçamentos</button>
+      <button class="tab" data-tab="os" onclick="switchTab('os')">OS</button>
+      <button class="tab" data-tab="agenda" onclick="switchTab('agenda')">Calendário</button>
+      <button class="tab" data-tab="redes" onclick="switchTab('redes')">Redes</button>
+    </nav>
+  </div>
 
   <div id="toast" class="toast"></div>
 
@@ -307,25 +338,15 @@
     let calCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
     const defaultDB = () => ({
-      clientes: [
-        { id: 'CLI-001', nome: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro, Campos dos Goytacazes' }
-      ],
-      orcamentos: [
-        { id: 'ORC-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', data: todayStr(), status: 'Em aprovação', itens: [{ desc: 'Limpeza completa', val: 140 }], osId: null }
-      ],
-      os: [
-        { id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Aberta', data: todayStr(), hora: '14:00', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }
-      ],
+      clientes: [{ id: 'CLI-001', nome: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro, Campos dos Goytacazes' }],
+      orcamentos: [{ id: 'ORC-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', data: todayStr(), status: 'Em aprovação', itens: [{ desc: 'Limpeza completa', val: 140 }], osId: null }],
+      os: [{ id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Aberta', data: todayStr(), hora: '14:00', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }],
       lembretes: []
     });
 
     function loadDB() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        return raw ? { ...defaultDB(), ...raw } : defaultDB();
-      } catch {
-        return defaultDB();
-      }
+      try { const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)); return raw ? { ...defaultDB(), ...raw } : defaultDB(); }
+      catch { return defaultDB(); }
     }
     function saveDB(db) { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
     function toast(msg) {
@@ -333,7 +354,6 @@
       el.textContent = msg; el.style.display = 'block';
       clearTimeout(window._t); window._t = setTimeout(() => el.style.display = 'none', 2200);
     }
-
     function switchTab(tab) {
       ['orcamentos', 'os', 'agenda', 'redes'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
@@ -341,29 +361,19 @@
       });
       renderAll();
     }
-
-    function nextCode(prefix, list) {
-      return `${prefix}-${String(list.length + 1).padStart(3, '0')}`;
-    }
-
+    function nextCode(prefix, list) { return `${prefix}-${String(list.length + 1).padStart(3, '0')}`; }
     function statusPillClass(st) {
       if (['Pago', 'Fechada'].includes(st)) return 'pill ok';
       if (['Em aprovação', 'Em espera', 'Pausada'].includes(st)) return 'pill warn';
       if (['Cancelado', 'Cancelada'].includes(st)) return 'pill danger';
       return 'pill';
     }
-
     function upsertCliente(db, nome, fone, endereco) {
       if (!nome) return;
       const found = db.clientes.find(c => c.nome.toLowerCase() === nome.toLowerCase());
-      if (found) {
-        found.fone = fone || found.fone;
-        found.endereco = endereco || found.endereco;
-      } else {
-        db.clientes.unshift({ id: nextCode('CLI', db.clientes), nome, fone: fone || '', endereco: endereco || '' });
-      }
+      if (found) { found.fone = fone || found.fone; found.endereco = endereco || found.endereco; }
+      else { db.clientes.unshift({ id: nextCode('CLI', db.clientes), nome, fone: fone || '', endereco: endereco || '' }); }
     }
-
     function fillClienteFromSelect(prefix) {
       const db = loadDB();
       const nome = document.getElementById(`${prefix}-cliente-select`).value;
@@ -373,7 +383,6 @@
       document.getElementById(`${prefix}-fone`).value = c.fone || '';
       document.getElementById(`${prefix}-end`).value = c.endereco || '';
     }
-
     function addOrcItem() {
       const desc = document.getElementById('orc-item-desc').value.trim();
       const val = parseFloat(document.getElementById('orc-item-val').value || 0);
@@ -383,14 +392,12 @@
       document.getElementById('orc-item-val').value = '';
       renderDraftItens();
     }
-
     function renderDraftItens() {
       const total = draftItens.reduce((s, i) => s + i.val, 0);
       document.getElementById('orc-itens-preview').innerHTML = draftItens.map((i, idx) => `
         <div class="item-head"><span>${i.desc}</span><span class="mono">R$ ${i.val.toFixed(2)} <button class="small ghost" onclick="draftItens.splice(${idx},1);renderDraftItens()">x</button></span></div>
       `).join('') + (draftItens.length ? `<div class="muted mono">Total: R$ ${total.toFixed(2)}</div>` : '');
     }
-
     function saveOrcamento() {
       const db = loadDB();
       const cliente = document.getElementById('orc-cliente').value.trim();
@@ -398,25 +405,17 @@
       const fone = document.getElementById('orc-fone').value.trim();
       const endereco = document.getElementById('orc-end').value.trim();
       upsertCliente(db, cliente, fone, endereco);
-
-      const orc = {
-        id: nextCode('ORC', db.orcamentos),
-        cliente, fone, endereco,
+      db.orcamentos.unshift({
+        id: nextCode('ORC', db.orcamentos), cliente, fone, endereco,
         equip: document.getElementById('orc-equip').value.trim(),
         data: document.getElementById('orc-data').value,
         status: document.getElementById('orc-status').value,
-        itens: [...draftItens],
-        osId: null
-      };
-      db.orcamentos.unshift(orc);
-      saveDB(db);
-      draftItens = [];
-      renderDraftItens();
+        itens: [...draftItens], osId: null
+      });
+      saveDB(db); draftItens = []; renderDraftItens();
       ['orc-cliente','orc-fone','orc-end','orc-equip','orc-data'].forEach(id => document.getElementById(id).value = '');
-      toast('Orçamento e cliente salvos');
-      renderAll();
+      toast('Orçamento e cliente salvos'); renderAll();
     }
-
     function convertToOS(orcId) {
       const db = loadDB();
       const orc = db.orcamentos.find(o => o.id === orcId);
@@ -424,25 +423,13 @@
       if (orc.osId) return toast(`Já convertido em ${orc.osId}`);
       const osId = nextCode('OS', db.os);
       db.os.unshift({
-        id: osId,
-        cliente: orc.cliente,
-        fone: orc.fone || '',
-        endereco: orc.endereco || '',
-        equip: orc.equip || '',
-        tipo: 'Bancada',
-        status: 'Aberta',
-        data: orc.data || '',
-        hora: '',
+        id: osId, cliente: orc.cliente, fone: orc.fone || '', endereco: orc.endereco || '',
+        equip: orc.equip || '', tipo: 'Bancada', status: 'Aberta', data: orc.data || '', hora: '',
         problema: `Convertido de ${orc.id}: ` + (orc.itens || []).map(i => `${i.desc} (R$${i.val.toFixed(2)})`).join(', '),
-        solucoes: '',
-        redes: []
+        solucoes: '', redes: []
       });
-      orc.osId = osId;
-      saveDB(db);
-      toast(`Convertido em ${osId}`);
-      switchTab('os');
+      orc.osId = osId; saveDB(db); toast(`Convertido em ${osId}`); switchTab('os');
     }
-
     function saveOS() {
       const db = loadDB();
       const editId = document.getElementById('os-edit-id').value;
@@ -451,126 +438,64 @@
       const fone = document.getElementById('os-fone').value.trim();
       const endereco = document.getElementById('os-end').value.trim();
       upsertCliente(db, cliente, fone, endereco);
-
       const payload = {
-        id: editId || nextCode('OS', db.os),
-        cliente, fone, endereco,
+        id: editId || nextCode('OS', db.os), cliente, fone, endereco,
         equip: document.getElementById('os-equip').value.trim(),
-        tipo: document.getElementById('os-tipo').value,
-        status: document.getElementById('os-status').value,
-        data: document.getElementById('os-data').value,
-        hora: document.getElementById('os-hora').value,
+        tipo: document.getElementById('os-tipo').value, status: document.getElementById('os-status').value,
+        data: document.getElementById('os-data').value, hora: document.getElementById('os-hora').value,
         problema: document.getElementById('os-problema').value.trim(),
         solucoes: document.getElementById('os-solucoes').value.trim(),
         redes: editId ? (db.os.find(x => x.id === editId)?.redes || []) : []
       };
-      if (editId) {
-        const idx = db.os.findIndex(x => x.id === editId);
-        db.os[idx] = payload;
-      } else {
-        db.os.unshift(payload);
-      }
-      saveDB(db);
-      clearOSForm();
-      toast('OS salva');
-      renderAll();
+      if (editId) { const idx = db.os.findIndex(x => x.id === editId); db.os[idx] = payload; }
+      else { db.os.unshift(payload); }
+      saveDB(db); clearOSForm(); toast('OS salva'); renderAll();
     }
-
     function editOS(id) {
-      const db = loadDB();
-      const o = db.os.find(x => x.id === id);
-      if (!o) return;
-      document.getElementById('os-edit-id').value = o.id;
-      document.getElementById('os-num').textContent = o.id;
-      document.getElementById('os-cliente').value = o.cliente || '';
-      document.getElementById('os-fone').value = o.fone || '';
-      document.getElementById('os-end').value = o.endereco || '';
-      document.getElementById('os-equip').value = o.equip || '';
-      document.getElementById('os-tipo').value = o.tipo || 'Bancada';
-      document.getElementById('os-status').value = o.status || 'Aberta';
-      document.getElementById('os-data').value = o.data || '';
-      document.getElementById('os-hora').value = o.hora || '';
-      document.getElementById('os-problema').value = o.problema || '';
-      document.getElementById('os-solucoes').value = o.solucoes || '';
+      const db = loadDB(); const o = db.os.find(x => x.id === id); if (!o) return;
+      document.getElementById('os-edit-id').value = o.id; document.getElementById('os-num').textContent = o.id;
+      document.getElementById('os-cliente').value = o.cliente || ''; document.getElementById('os-fone').value = o.fone || '';
+      document.getElementById('os-end').value = o.endereco || ''; document.getElementById('os-equip').value = o.equip || '';
+      document.getElementById('os-tipo').value = o.tipo || 'Bancada'; document.getElementById('os-status').value = o.status || 'Aberta';
+      document.getElementById('os-data').value = o.data || ''; document.getElementById('os-hora').value = o.hora || '';
+      document.getElementById('os-problema').value = o.problema || ''; document.getElementById('os-solucoes').value = o.solucoes || '';
       switchTab('os');
     }
-
     function clearOSForm() {
       document.getElementById('os-edit-id').value = '';
       ['os-cliente','os-fone','os-end','os-equip','os-data','os-hora','os-problema','os-solucoes'].forEach(id => document.getElementById(id).value = '');
       renderAll();
     }
-
-    function shiftMonth(delta) {
-      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1);
-      renderCalendar();
-    }
-    function goToday() {
-      const now = new Date();
-      calCursor = new Date(now.getFullYear(), now.getMonth(), 1);
-      selectedDate = todayStr();
-      renderCalendar();
-    }
+    function shiftMonth(delta) { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1); renderCalendar(); }
+    function goToday() { const now = new Date(); calCursor = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = todayStr(); renderCalendar(); }
     function startFromSelectedDate(kind) {
-      if (kind === 'os') {
-        clearOSForm();
-        document.getElementById('os-data').value = selectedDate;
-        switchTab('os');
-      } else {
-        document.getElementById('orc-data').value = selectedDate;
-        switchTab('orcamentos');
-      }
+      if (kind === 'os') { clearOSForm(); document.getElementById('os-data').value = selectedDate; switchTab('os'); }
+      else { document.getElementById('orc-data').value = selectedDate; switchTab('orcamentos'); }
     }
-
     function addLembrete() {
-      const txt = document.getElementById('lembrete-txt').value.trim();
-      if (!txt) return toast('Digite o lembrete');
-      const db = loadDB();
-      db.lembretes.push({ id: Date.now(), data: selectedDate, txt });
-      saveDB(db);
-      document.getElementById('lembrete-txt').value = '';
-      toast('Lembrete salvo');
-      renderCalendar();
+      const txt = document.getElementById('lembrete-txt').value.trim(); if (!txt) return toast('Digite o lembrete');
+      const db = loadDB(); db.lembretes.push({ id: Date.now(), data: selectedDate, txt }); saveDB(db);
+      document.getElementById('lembrete-txt').value = ''; toast('Lembrete salvo'); renderCalendar();
     }
-
     function renderCalendar() {
       const db = loadDB();
-      const dows = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-      document.getElementById('cal-dow').innerHTML = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
-
-      const year = calCursor.getFullYear();
-      const month = calCursor.getMonth();
-      document.getElementById('cal-month-label').textContent =
-        calCursor.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
-
-      const firstDow = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const prevDays = new Date(year, month, 0).getDate();
-
+      document.getElementById('cal-dow').innerHTML = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+      const year = calCursor.getFullYear(), month = calCursor.getMonth();
+      document.getElementById('cal-month-label').textContent = calCursor.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
+      const firstDow = new Date(year, month, 1).getDay(), daysInMonth = new Date(year, month + 1, 0).getDate(), prevDays = new Date(year, month, 0).getDate();
       const cells = [];
       for (let i = firstDow - 1; i >= 0; i--) cells.push({ day: prevDays - i, muted: true, iso: '' });
-      for (let d = 1; d <= daysInMonth; d++) {
-        const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        cells.push({ day: d, muted: false, iso });
-      }
+      for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, muted: false, iso: `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}` });
       while (cells.length % 7 !== 0) cells.push({ day: cells.length - daysInMonth - firstDow + 1, muted: true, iso: '' });
-
       document.getElementById('cal-days').innerHTML = cells.map(c => {
         if (c.muted) return `<div class="cal-day muted-day"><span class="mono">${c.day}</span></div>`;
-        const osCount = db.os.filter(o => o.data === c.iso).length;
-        const orcCount = db.orcamentos.filter(o => o.data === c.iso).length;
-        const lemCount = db.lembretes.filter(l => l.data === c.iso).length;
         const dots = [
-          ...Array(Math.min(osCount, 2)).fill('<span class="dot"></span>'),
-          ...Array(Math.min(orcCount, 1)).fill('<span class="dot ok"></span>'),
-          ...Array(Math.min(lemCount, 1)).fill('<span class="dot warn"></span>')
+          ...Array(Math.min(db.os.filter(o => o.data === c.iso).length, 2)).fill('<span class="dot"></span>'),
+          ...Array(Math.min(db.orcamentos.filter(o => o.data === c.iso).length, 1)).fill('<span class="dot ok"></span>'),
+          ...Array(Math.min(db.lembretes.filter(l => l.data === c.iso).length, 1)).fill('<span class="dot warn"></span>')
         ].join('');
-        return `<button class="cal-day ${c.iso === selectedDate ? 'selected' : ''}" onclick="selectedDate='${c.iso}';renderCalendar()">
-          <span class="mono">${c.day}</span>
-          <span class="cal-dots">${dots}</span>
-        </button>`;
+        return `<button class="cal-day ${c.iso === selectedDate ? 'selected' : ''}" onclick="selectedDate='${c.iso}';renderCalendar()"><span class="mono">${c.day}</span><span class="cal-dots">${dots}</span></button>`;
       }).join('');
-
       document.getElementById('cal-selected-label').textContent = selectedDate;
       const items = [
         ...db.os.filter(o => o.data === selectedDate).map(o => ({ kind: 'OS', titulo: `[${o.id}] ${o.cliente} ${o.hora ? '• '+o.hora : ''}`, sub: o.status, action: `editOS('${o.id}')` })),
@@ -578,117 +503,60 @@
         ...db.lembretes.filter(l => l.data === selectedDate).map(l => ({ kind: 'Lembrete', titulo: l.txt, sub: 'Nota', action: '' }))
       ];
       document.getElementById('lista-agenda').innerHTML = items.length ? items.map(it => `
-        <div class="item">
-          <div class="item-head"><strong>${it.kind}: ${it.titulo}</strong><span class="${statusPillClass(it.sub)}">${it.sub}</span></div>
-          ${it.action ? `<div class="row-actions"><button class="small" onclick="${it.action}">${it.kind === 'Orçamento' ? 'Converter em OS' : 'Abrir OS'}</button></div>` : ''}
-        </div>
-      `).join('') : '<div class="muted">Nada marcado neste dia. Use os botões acima para adicionar.</div>';
+        <div class="item"><div class="item-head"><strong>${it.kind}: ${it.titulo}</strong><span class="${statusPillClass(it.sub)}">${it.sub}</span></div>${it.action ? `<div class="row-actions"><button class="small" onclick="${it.action}">${it.kind === 'Orçamento' ? 'Converter em OS' : 'Abrir OS'}</button></div>` : ''}</div>
+      `).join('') : '<div class="muted">Nada marcado neste dia.</div>';
     }
-
-    function updateNetView() {
-      document.getElementById('net-gw-view').textContent = document.getElementById('net-gw').value || '192.168.1.1';
-    }
+    function updateNetView() { document.getElementById('net-gw-view').textContent = document.getElementById('net-gw').value || '192.168.1.1'; }
     async function fetchPublicIP() {
-      const el = document.getElementById('net-ip-pub');
-      el.textContent = '...';
-      try {
-        const r = await fetch('https://api.ipify.org?format=json');
-        const d = await r.json();
-        el.textContent = d.ip || 'N/D';
-      } catch { el.textContent = 'offline'; }
+      const el = document.getElementById('net-ip-pub'); el.textContent = '...';
+      try { const r = await fetch('https://api.ipify.org?format=json'); const d = await r.json(); el.textContent = d.ip || 'N/D'; }
+      catch { el.textContent = 'offline'; }
     }
     async function runPingTest() {
-      const target = document.getElementById('net-target').value.trim();
-      const log = document.getElementById('net-log');
-      const times = [];
+      const target = document.getElementById('net-target').value.trim(), log = document.getElementById('net-log'), times = [];
       for (let i = 0; i < 4; i++) {
         const t0 = performance.now();
-        try {
-          await fetch(`${target}${target.includes('?') ? '&' : '?'}r=${Date.now()}_${i}`, { mode: 'no-cors', cache: 'no-store' });
-          times.push(Math.round(performance.now() - t0));
-        } catch { times.push(null); }
+        try { await fetch(`${target}${target.includes('?') ? '&' : '?'}r=${Date.now()}_${i}`, { mode: 'no-cors', cache: 'no-store' }); times.push(Math.round(performance.now() - t0)); }
+        catch { times.push(null); }
       }
-      const ok = times.filter(x => x !== null);
-      const avg = ok.length ? Math.round(ok.reduce((a,b)=>a+b,0)/ok.length) : null;
+      const ok = times.filter(x => x !== null), avg = ok.length ? Math.round(ok.reduce((a,b)=>a+b,0)/ok.length) : null;
       document.getElementById('net-ping-avg').textContent = avg !== null ? `${avg} ms` : 'Falha';
       lastNetReport = { dataHora: new Date().toLocaleString('pt-BR'), gateway: document.getElementById('net-gw').value, ipPublico: document.getElementById('net-ip-pub').textContent, alvo: target, amostrasMs: times, mediaMs: avg };
       log.textContent = JSON.stringify(lastNetReport, null, 2);
     }
     function attachNetToOS() {
       if (!lastNetReport) return toast('Execute um teste primeiro');
-      const osId = document.getElementById('net-os-select').value;
-      const obs = document.getElementById('net-obs').value.trim();
-      const db = loadDB();
-      const o = db.os.find(x => x.id === osId);
+      const osId = document.getElementById('net-os-select').value, obs = document.getElementById('net-obs').value.trim(), db = loadDB(), o = db.os.find(x => x.id === osId);
       if (!o) return toast('Selecione uma OS');
-      o.redes = o.redes || [];
-      o.redes.unshift({ ...lastNetReport, obs });
-      saveDB(db);
-      toast(`Anexado em ${osId}`);
+      o.redes = o.redes || []; o.redes.unshift({ ...lastNetReport, obs }); saveDB(db); toast(`Anexado em ${osId}`);
     }
-
     function renderAll() {
       const db = loadDB();
       document.getElementById('orc-num').textContent = nextCode('ORC', db.orcamentos);
       if (!document.getElementById('os-edit-id').value) document.getElementById('os-num').textContent = nextCode('OS', db.os);
-
-      const opts = `<option value="">-- Selecionar cliente salvo --</option>` +
-        db.clientes.map(c => `<option value="${c.nome}">${c.nome} ${c.fone ? '('+c.fone+')' : ''}</option>`).join('');
+      const opts = `<option value="">-- Selecionar cliente salvo --</option>` + db.clientes.map(c => `<option value="${c.nome}">${c.nome} ${c.fone ? '('+c.fone+')' : ''}</option>`).join('');
       document.getElementById('orc-cliente-select').innerHTML = opts;
       document.getElementById('os-cliente-select').innerHTML = opts;
-
-      document.getElementById('lista-clientes').innerHTML = db.clientes.map(c => `
-        <div class="item">
-          <div class="item-head"><strong>${c.nome}</strong><span class="muted mono">${c.fone || 'Sem fone'}</span></div>
-          <div class="muted">${c.endereco || 'Sem endereço'}</div>
-        </div>
-      `).join('');
-
+      document.getElementById('lista-clientes').innerHTML = db.clientes.map(c => `<div class="item"><div class="item-head"><strong>${c.nome}</strong><span class="muted mono">${c.fone || 'Sem fone'}</span></div><div class="muted">${c.endereco || 'Sem endereço'}</div></div>`).join('');
       document.getElementById('lista-orcamentos').innerHTML = db.orcamentos.map(o => {
         const total = (o.itens || []).reduce((s,i)=>s+i.val,0);
-        return `<div class="item">
-          <div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div>
-          <div class="muted">${o.equip || ''} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+o.data : ''}</div>
-          <div class="row-actions">
-            ${o.osId ? `<span class="muted mono">OS: ${o.osId}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}
-          </div>
-        </div>`;
+        return `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.equip || ''} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+o.data : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${o.osId}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}</div></div>`;
       }).join('');
-
-      document.getElementById('lista-os').innerHTML = db.os.map(o => `
-        <div class="item">
-          <div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div>
-          <div class="muted">${o.fone || ''} ${o.endereco ? '• '+o.endereco : ''} • ${o.equip || ''}</div>
-          <div class="muted"><strong>Problema:</strong> ${o.problema || '—'}</div>
-          <div class="muted"><strong>Possíveis soluções:</strong> ${o.solucoes || '—'}</div>
-          <div class="row-actions">
-            <button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button>
-            <span class="muted mono">Redes: ${(o.redes||[]).length}</span>
-          </div>
-        </div>
-      `).join('');
-
+      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.fone || ''} ${o.endereco ? '• '+o.endereco : ''} • ${o.equip || ''}</div><div class="muted"><strong>Problema:</strong> ${o.problema || '—'}</div><div class="muted"><strong>Possíveis soluções:</strong> ${o.solucoes || '—'}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
       document.getElementById('net-os-select').innerHTML = db.os.map(o => `<option value="${o.id}">${o.id} — ${o.cliente}</option>`).join('');
       renderCalendar();
     }
-
     function exportBackup() {
       const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `scrtech-v2-${todayStr()}.json`;
-      a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.1-${todayStr()}.json`; a.click();
     }
     function importBackup(ev) {
-      const file = ev.target.files[0];
-      if (!file) return;
+      const file = ev.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => { localStorage.setItem(STORAGE_KEY, reader.result); toast('Backup importado'); renderAll(); };
       reader.readAsText(file);
     }
-
-    renderAll();
-    fetchPublicIP();
+    renderAll(); fetchPublicIP();
   </script>
 </body>
 </html>
