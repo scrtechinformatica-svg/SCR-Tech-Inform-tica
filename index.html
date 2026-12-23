@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <link rel="manifest" href="./manifest.json" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0D10" />
-  <title>SCR-Tech Informatica — App Local v2.1</title>
+  <link rel="manifest" href="./manifest.json" />
+  <title>SCR-Tech Informatica — App Local v2.2</title>
   <style>
     :root {
       --bg: #0B0D10;
@@ -143,7 +143,6 @@
     }
     @media (min-width: 860px) {
       .view-grid.two-col { grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1fr); }
-      .view-grid.two-col .span-2 { grid-column: 1 / -1; }
       .cal-day { min-height: 84px; padding: 8px; }
       .tab { font-size: 13px; }
     }
@@ -153,7 +152,7 @@
   <header class="topbar">
     <div class="brand">
       <strong>SCR-Tech Informatica</strong>
-      <span>MODO LOCAL • v2.1</span>
+      <span>MODO LOCAL • v2.2</span>
     </div>
     <div class="row-actions">
       <button class="small" onclick="exportBackup()">Exportar JSON</button>
@@ -530,6 +529,55 @@
       if (!o) return toast('Selecione uma OS');
       o.redes = o.redes || []; o.redes.unshift({ ...lastNetReport, obs }); saveDB(db); toast(`Anexado em ${osId}`);
     }
+
+    function normalizeBRPhone(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('55') && digits.length >= 12) return digits;
+      return `55${digits}`;
+    }
+    function buildOrcWhatsAppText(orc) {
+      const itens = orc.itens || [];
+      const total = itens.reduce((s, i) => s + Number(i.val || 0), 0);
+      const linhas = itens.length ? itens.map(i => `- ${i.desc}: R$ ${Number(i.val || 0).toFixed(2)}`).join('\n') : '- Itens a confirmar';
+      return [
+        `*SCR-Tech Informatica — Orçamento ${orc.id}*`,
+        `Cliente: ${orc.cliente || '-'}`,
+        `Equipamento: ${orc.equip || '-'}`,
+        `Status: ${orc.status || 'Aberto'}`,
+        orc.data ? `Data ref.: ${orc.data}` : null,
+        '', '*Itens:*', linhas, `*Total: R$ ${total.toFixed(2)}*`
+      ].filter(Boolean).join('\n');
+    }
+    function buildOSWhatsAppText(os) {
+      const net = (os.redes && os.redes[0]) ? os.redes[0] : null;
+      return [
+        `*SCR-Tech Informatica — Ordem de Serviço ${os.id}*`,
+        `Cliente: ${os.cliente || '-'}`,
+        os.endereco ? `Endereço: ${os.endereco}` : null,
+        `Equipamento: ${os.equip || '-'} (${os.tipo || 'Bancada'})`,
+        `Status: ${os.status || 'Aberta'}`,
+        os.data ? `Agendamento: ${os.data}${os.hora ? ' às ' + os.hora : ''}` : null,
+        '',
+        `*Problema relatado:* ${os.problema || '-'}`,
+        `*Possíveis soluções:* ${os.solucoes || '-'}`,
+        net ? `Rede (${net.dataHora}): média ${net.mediaMs ?? 'falha'} ms | GW ${net.gateway || '-'}${net.obs ? ' | ' + net.obs : ''}` : null
+      ].filter(Boolean).join('\n');
+    }
+    async function shareWhatsApp(fone, texto) {
+      const phone = normalizeBRPhone(fone);
+      if (!phone) return copyText(texto, 'Sem WhatsApp — texto copiado');
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+    }
+    async function copyText(texto, msg = 'Texto copiado') {
+      try { await navigator.clipboard.writeText(texto); toast(msg); }
+      catch { toast('Não foi possível copiar'); }
+    }
+    function shareOrcWhatsApp(id) { const o = loadDB().orcamentos.find(x => x.id === id); if (o) shareWhatsApp(o.fone, buildOrcWhatsAppText(o)); }
+    function copyOrcText(id) { const o = loadDB().orcamentos.find(x => x.id === id); if (o) copyText(buildOrcWhatsAppText(o)); }
+    function shareOSWhatsApp(id) { const o = loadDB().os.find(x => x.id === id); if (o) shareWhatsApp(o.fone, buildOSWhatsAppText(o)); }
+    function copyOSText(id) { const o = loadDB().os.find(x => x.id === id); if (o) copyText(buildOSWhatsAppText(o)); }
+
     function renderAll() {
       const db = loadDB();
       document.getElementById('orc-num').textContent = nextCode('ORC', db.orcamentos);
@@ -540,21 +588,24 @@
       document.getElementById('lista-clientes').innerHTML = db.clientes.map(c => `<div class="item"><div class="item-head"><strong>${c.nome}</strong><span class="muted mono">${c.fone || 'Sem fone'}</span></div><div class="muted">${c.endereco || 'Sem endereço'}</div></div>`).join('');
       document.getElementById('lista-orcamentos').innerHTML = db.orcamentos.map(o => {
         const total = (o.itens || []).reduce((s,i)=>s+i.val,0);
-        return `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.equip || ''} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+o.data : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${o.osId}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}</div></div>`;
+        return `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.equip || ''} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+o.data : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${o.osId}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}<button class="small" onclick="shareOrcWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOrcText('${o.id}')">Copiar</button></div></div>`;
       }).join('');
-      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.fone || ''} ${o.endereco ? '• '+o.endereco : ''} • ${o.equip || ''}</div><div class="muted"><strong>Problema:</strong> ${o.problema || '—'}</div><div class="muted"><strong>Possíveis soluções:</strong> ${o.solucoes || '—'}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
+      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.fone || ''} ${o.endereco ? '• '+o.endereco : ''} • ${o.equip || ''}</div><div class="muted"><strong>Problema:</strong> ${o.problema || '—'}</div><div class="muted"><strong>Possíveis soluções:</strong> ${o.solucoes || '—'}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button><button class="small" onclick="shareOSWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOSText('${o.id}')">Copiar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
       document.getElementById('net-os-select').innerHTML = db.os.map(o => `<option value="${o.id}">${o.id} — ${o.cliente}</option>`).join('');
       renderCalendar();
     }
     function exportBackup() {
       const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.1-${todayStr()}.json`; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.2-${todayStr()}.json`; a.click();
     }
     function importBackup(ev) {
       const file = ev.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => { localStorage.setItem(STORAGE_KEY, reader.result); toast('Backup importado'); renderAll(); };
       reader.readAsText(file);
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
     renderAll(); fetchPublicIP();
   </script>
