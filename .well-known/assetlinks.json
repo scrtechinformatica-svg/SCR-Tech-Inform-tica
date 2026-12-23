@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.scrtechinformatica_svg.twa",
+        "sha256_cert_fingerprints": ["B4:A7:14:23:10:BE:21:46:CB:B9:13:7B:61:0D:96:00:3E:E8:9D:1D:50:FF:47:AF:A7:A1:90:59:AB:49:88:29"]
+      }
+    }]
