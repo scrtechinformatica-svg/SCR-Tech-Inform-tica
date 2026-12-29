@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0D10" />
   <link rel="manifest" href="./manifest.json" />
-  <title>SCR-Tech Informatica — App Local v2.2</title>
+  <title>SCR-Tech Informatica — App Local v2.4</title>
   <style>
     :root {
       --bg: #0B0D10;
@@ -56,6 +56,10 @@
       border-radius: var(--radius);
       padding: 14px;
       overflow-wrap: anywhere;
+    }
+    .card.highlight {
+      border-color: rgba(10, 132, 255, 0.45);
+      background: linear-gradient(180deg, rgba(10, 132, 255, 0.08), var(--surface));
     }
     .card-title {
       margin: 0 0 10px; font-size: 14px; color: var(--text);
@@ -135,7 +139,17 @@
       background: #1B2432; color: #fff; border: 1px solid var(--accent);
       padding: 9px 14px; border-radius: 999px; font-size: 12px; z-index: 50; display: none;
     }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; display: grid; gap: 10px;
+    }
     .hidden { display: none !important; }
+    #print-area { display: none; }
 
     @media (max-width: 390px) {
       .grid2, .grid3 { grid-template-columns: 1fr; }
@@ -146,15 +160,43 @@
       .cal-day { min-height: 84px; padding: 8px; }
       .tab { font-size: 13px; }
     }
+
+    @media print {
+      body { background: #fff !important; color: #111 !important; padding: 0 !important; }
+      .topbar, .tabs-wrap, main, #toast, .modal-backdrop { display: none !important; }
+      #print-area {
+        display: block !important;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: #111;
+        padding: 18px;
+      }
+      .pdf-header {
+        display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+        border-bottom: 2px solid #0A84FF; padding-bottom: 12px; margin-bottom: 14px;
+      }
+      .pdf-company h1 { margin: 0; font-size: 20px; color: #0B0D10; }
+      .pdf-company p { margin: 3px 0 0; font-size: 12px; color: #444; }
+      .pdf-meta { text-align: right; font-size: 12px; }
+      .pdf-box {
+        border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
+        font-size: 13px;
+      }
+      table.pdf-table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 13px; }
+      table.pdf-table th, table.pdf-table td { border: 1px solid #CBD5E1; padding: 8px; text-align: left; }
+      table.pdf-table th { background: #F1F5F9; }
+      .pdf-total { text-align: right; font-size: 16px; font-weight: 700; margin-top: 8px; }
+      .pdf-footer { margin-top: 20px; font-size: 11px; color: #555; border-top: 1px solid #E2E8F0; padding-top: 8px; }
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <strong>SCR-Tech Informatica</strong>
-      <span>MODO LOCAL • v2.2</span>
+      <span>MODO LOCAL • v2.4</span>
     </div>
     <div class="row-actions">
+      <button class="small" onclick="openEmpresaModal()">Empresa / PDF</button>
       <button class="small" onclick="exportBackup()">Exportar JSON</button>
       <button class="small ghost" onclick="document.getElementById('importFile').click()">Importar</button>
       <input id="importFile" type="file" accept="application/json" class="hidden" onchange="importBackup(event)" />
@@ -162,6 +204,15 @@
   </header>
 
   <main>
+    <!-- RESUMO RÁPIDO: HOJE / PRÓXIMAS 24H -->
+    <section id="today-summary-card" class="card highlight">
+      <h3 class="card-title">
+        <span>Hoje e Próximas 24h</span>
+        <span class="pill mono" id="today-summary-count">0 compromissos</span>
+      </h3>
+      <div id="today-summary-list" class="list"></div>
+    </section>
+
     <!-- 1. ORÇAMENTOS + CLIENTES -->
     <section id="view-orcamentos" class="view-grid two-col">
       <div class="card">
@@ -317,6 +368,27 @@
     </section>
   </main>
 
+  <!-- MODAL DADOS DA EMPRESA PARA PDF -->
+  <div id="empresa-modal" class="modal-backdrop" onclick="if(event.target===this)closeEmpresaModal()">
+    <div class="modal-box">
+      <h3 class="card-title" style="margin:0;">Dados da Empresa (Cabeçalho do PDF)</h3>
+      <div class="grid2">
+        <label>Nome / Fantasia <input id="emp-nome" placeholder="SCR-Tech Informatica" /></label>
+        <label>CNPJ / CPF <input id="emp-doc" placeholder="00.000.000/0001-00" /></label>
+        <label>Telefone / WhatsApp <input id="emp-fone" placeholder="(22) 99999-9999" /></label>
+        <label>Cidade / Endereço <input id="emp-end" placeholder="Rua, número, bairro, cidade" /></label>
+      </div>
+      <label>Observação padrão / Garantia <textarea id="emp-obs" placeholder="Ex.: Garantia de 90 dias sobre serviços executados."></textarea></label>
+      <div class="row-actions">
+        <button class="primary" onclick="saveEmpresa()">Salvar dados</button>
+        <button class="ghost" onclick="closeEmpresaModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÁREA DE IMPRESSÃO / PDF -->
+  <div id="print-area"></div>
+
   <div class="tabs-wrap">
     <nav class="tabs">
       <button class="tab active" data-tab="orcamentos" onclick="switchTab('orcamentos')">Orçamentos</button>
@@ -332,11 +404,27 @@
     const STORAGE_KEY = 'scrtech_local_v2';
     let draftItens = [];
     let lastNetReport = null;
-    const todayStr = () => new Date().toISOString().slice(0, 10);
+
+    function localISODate(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    const todayStr = () => localISODate(0);
     let selectedDate = todayStr();
     let calCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
+    const defaultEmpresa = () => ({
+      nome: 'SCR-Tech Informatica',
+      doc: '',
+      fone: '',
+      endereco: '',
+      obs: 'Garantia conforme condições combinadas. Orçamentos sujeitos à validação técnica.'
+    });
+
     const defaultDB = () => ({
+      empresa: defaultEmpresa(),
       clientes: [{ id: 'CLI-001', nome: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro, Campos dos Goytacazes' }],
       orcamentos: [{ id: 'ORC-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', data: todayStr(), status: 'Em aprovação', itens: [{ desc: 'Limpeza completa', val: 140 }], osId: null }],
       os: [{ id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Aberta', data: todayStr(), hora: '14:00', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }],
@@ -344,15 +432,257 @@
     });
 
     function loadDB() {
-      try { const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)); return raw ? { ...defaultDB(), ...raw } : defaultDB(); }
-      catch { return defaultDB(); }
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        const base = defaultDB();
+        return raw ? { ...base, ...raw, empresa: { ...base.empresa, ...(raw.empresa || {}) } } : base;
+      } catch { return defaultDB(); }
     }
     function saveDB(db) { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
     function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg; el.style.display = 'block';
-      clearTimeout(window._t); window._t = setTimeout(() => el.style.display = 'none', 2200);
+      clearTimeout(window._t); window._t = setTimeout(() => el.style.display = 'none', 2400);
     }
+
+    function openEmpresaModal() {
+      const emp = loadDB().empresa;
+      document.getElementById('emp-nome').value = emp.nome || '';
+      document.getElementById('emp-doc').value = emp.doc || '';
+      document.getElementById('emp-fone').value = emp.fone || '';
+      document.getElementById('emp-end').value = emp.endereco || '';
+      document.getElementById('emp-obs').value = emp.obs || '';
+      document.getElementById('empresa-modal').classList.add('open');
+    }
+    function closeEmpresaModal() { document.getElementById('empresa-modal').classList.remove('open'); }
+    function saveEmpresa() {
+      const db = loadDB();
+      db.empresa = {
+        nome: document.getElementById('emp-nome').value.trim() || 'SCR-Tech Informatica',
+        doc: document.getElementById('emp-doc').value.trim(),
+        fone: document.getElementById('emp-fone').value.trim(),
+        endereco: document.getElementById('emp-end').value.trim(),
+        obs: document.getElementById('emp-obs').value.trim()
+      };
+      saveDB(db);
+      closeEmpresaModal();
+      toast('Dados da empresa salvos');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    /* EXPORTAÇÃO .ICS PARA CALENDÁRIO DO CELULAR */
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function escapeICS(text) {
+      return String(text || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\n/g, '\\n')
+        .replace(/,/g, '\\,')
+        .replace(/;/g, '\\;');
+    }
+    function toICSLocalDate(dateStr) {
+      const [y, m, d] = String(dateStr || '').split('-');
+      return `${y}${m}${d}`;
+    }
+    function toICSLocalDateTime(dateStr, timeStr, addMinutes = 0) {
+      const [y, m, d] = String(dateStr || '').split('-').map(Number);
+      const [hh, mm] = String(timeStr || '09:00').split(':').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1, hh || 9, mm || 0, 0);
+      dt.setMinutes(dt.getMinutes() + addMinutes);
+      return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
+    }
+    function buildOSICS(os, empNome = 'SCR-Tech Informatica') {
+      const uid = `${os.id}-${Date.now()}@scrtech.local`;
+      const nowStamp = toICSLocalDateTime(todayStr(), new Date().toTimeString().slice(0, 5));
+      const summary = `[${os.id}] ${os.cliente || 'Cliente'}${os.equip ? ' - ' + os.equip : ''}`;
+      const desc = [
+        `Empresa: ${empNome}`,
+        `Tipo: ${os.tipo || 'Bancada'}`,
+        `Status: ${os.status || 'Aberta'}`,
+        os.fone ? `WhatsApp: ${os.fone}` : '',
+        os.problema ? `Problema: ${os.problema}` : '',
+        os.solucoes ? `Possiveis solucoes: ${os.solucoes}` : ''
+      ].filter(Boolean).join('\n');
+
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        `PRODID:-//${escapeICS(empNome)}//OS//PT`,
+        'BEGIN:VEVENT',
+        `UID:${escapeICS(uid)}`,
+        `DTSTAMP:${nowStamp}`,
+        `SUMMARY:${escapeICS(summary)}`,
+        `DESCRIPTION:${escapeICS(desc)}`
+      ];
+      if (os.endereco) lines.push(`LOCATION:${escapeICS(os.endereco)}`);
+      if (os.data) {
+        if (os.hora) {
+          lines.push(`DTSTART:${toICSLocalDateTime(os.data, os.hora, 0)}`);
+          lines.push(`DTEND:${toICSLocalDateTime(os.data, os.hora, 60)}`);
+        } else {
+          const start = toICSLocalDate(os.data);
+          const next = toICSLocalDateTime(os.data, '00:00', 24 * 60).slice(0, 8);
+          lines.push(`DTSTART;VALUE=DATE:${start}`);
+          lines.push(`DTEND;VALUE=DATE:${next}`);
+        }
+      }
+      lines.push(
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Lembrete de servico SCR-Tech',
+        'TRIGGER:-PT30M',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      );
+      return lines.join('\r\n');
+    }
+    function exportOStoPhoneCalendar(osId) {
+      const db = loadDB();
+      const os = db.os.find(x => x.id === osId);
+      if (!os) return toast('OS não encontrada');
+      if (!os.data) return toast('Defina uma data de agendamento na OS primeiro');
+      const ics = buildOSICS(os, db.empresa?.nome || 'SCR-Tech Informatica');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${os.id}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('Evento .ics gerado — abra no calendário do celular');
+    }
+
+    /* RESUMO HOJE / PRÓXIMAS 24H */
+    function renderTodaySummary() {
+      const db = loadDB();
+      const hoje = localISODate(0);
+      const amanha = localISODate(1);
+      const activeStatuses = ['Aberta', 'Em espera', 'Pausada'];
+
+      const osUpcoming = db.os
+        .filter(o => (o.data === hoje || o.data === amanha) && activeStatuses.includes(o.status))
+        .map(o => ({
+          when: o.data === hoje ? `Hoje${o.hora ? ' às ' + o.hora : ''}` : `Amanhã${o.hora ? ' às ' + o.hora : ''}`,
+          sortKey: `${o.data}_${o.hora || '99:99'}`,
+          title: `[${o.id}] ${o.cliente} — ${o.equip || o.tipo}`,
+          sub: o.problema || o.endereco || o.status,
+          status: o.status,
+          osId: o.id
+        }));
+
+      const lemUpcoming = db.lembretes
+        .filter(l => l.data === hoje || l.data === amanha)
+        .map(l => ({
+          when: l.data === hoje ? 'Hoje • Lembrete' : 'Amanhã • Lembrete',
+          sortKey: `${l.data}_99:99`,
+          title: l.txt,
+          sub: '',
+          status: 'Nota',
+          osId: null
+        }));
+
+      const list = [...osUpcoming, ...lemUpcoming].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+      document.getElementById('today-summary-count').textContent =
+        `${list.length} ${list.length === 1 ? 'compromisso' : 'compromissos'}`;
+
+      document.getElementById('today-summary-list').innerHTML = list.length
+        ? list.map(item => `
+            <div class="item">
+              <div class="item-head">
+                <strong class="mono">${escapeHtml(item.when)}</strong>
+                <span class="${statusPillClass(item.status)}">${escapeHtml(item.status)}</span>
+              </div>
+              <div>${escapeHtml(item.title)}</div>
+              ${item.sub ? `<div class="muted">${escapeHtml(item.sub)}</div>` : ''}
+              ${item.osId ? `<div class="row-actions">
+                <button class="small" onclick="editOS('${item.osId}')">Abrir OS</button>
+                <button class="small" onclick="exportOStoPhoneCalendar('${item.osId}')">Agenda celular</button>
+              </div>` : ''}
+            </div>
+          `).join('')
+        : '<div class="muted">Nenhuma OS aberta ou lembrete agendado para hoje e amanhã.</div>';
+    }
+
+    function renderEmpresaHeaderPDF(emp, tituloDoc, codigo, dataRef) {
+      return `
+        <div class="pdf-header">
+          <div class="pdf-company">
+            <h1>${escapeHtml(emp.nome)}</h1>
+            <p>${[emp.doc ? 'CNPJ/CPF: ' + emp.doc : '', emp.fone ? 'Tel/WhatsApp: ' + emp.fone : ''].filter(Boolean).map(escapeHtml).join(' • ')}</p>
+            ${emp.endereco ? `<p>${escapeHtml(emp.endereco)}</p>` : ''}
+          </div>
+          <div class="pdf-meta">
+            <div><strong>${escapeHtml(tituloDoc)}</strong></div>
+            <div>Código: <strong>${escapeHtml(codigo)}</strong></div>
+            <div>Emissão: ${escapeHtml(dataRef || new Date().toLocaleDateString('pt-BR'))}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function printOrcPDF(orcId) {
+      const db = loadDB();
+      const orc = db.orcamentos.find(o => o.id === orcId);
+      if (!orc) return;
+      const itens = orc.itens || [];
+      const total = itens.reduce((s, i) => s + Number(i.val || 0), 0);
+      const rows = itens.length
+        ? itens.map(i => `<tr><td>${escapeHtml(i.desc)}</td><td style="text-align:right;">R$ ${Number(i.val || 0).toFixed(2)}</td></tr>`).join('')
+        : `<tr><td colspan="2">Itens a confirmar</td></tr>`;
+
+      document.getElementById('print-area').innerHTML = `
+        ${renderEmpresaHeaderPDF(db.empresa, 'ORÇAMENTO', orc.id, orc.data)}
+        <div class="pdf-box">
+          <strong>Cliente:</strong> ${escapeHtml(orc.cliente || '-')} &nbsp;|&nbsp;
+          <strong>WhatsApp:</strong> ${escapeHtml(orc.fone || '-')} &nbsp;|&nbsp;
+          <strong>Status:</strong> ${escapeHtml(orc.status || 'Aberto')}<br/>
+          ${orc.endereco ? `<strong>Endereço:</strong> ${escapeHtml(orc.endereco)}<br/>` : ''}
+          <strong>Equipamento:</strong> ${escapeHtml(orc.equip || '-')}
+        </div>
+        <table class="pdf-table">
+          <thead><tr><th>Serviço / Peça</th><th style="text-align:right;width:130px;">Valor</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="pdf-total">Total: R$ ${total.toFixed(2)}</div>
+        <div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>
+      `;
+      document.title = `${orc.id} - ${orc.cliente}`;
+      window.print();
+    }
+
+    function printOSPDF(osId) {
+      const db = loadDB();
+      const os = db.os.find(o => o.id === osId);
+      if (!os) return;
+      const net = (os.redes && os.redes[0]) ? os.redes[0] : null;
+      document.getElementById('print-area').innerHTML = `
+        ${renderEmpresaHeaderPDF(db.empresa, 'ORDEM DE SERVIÇO', os.id, os.data)}
+        <div class="pdf-box">
+          <strong>Cliente:</strong> ${escapeHtml(os.cliente || '-')} &nbsp;|&nbsp;
+          <strong>WhatsApp:</strong> ${escapeHtml(os.fone || '-')} &nbsp;|&nbsp;
+          <strong>Status:</strong> ${escapeHtml(os.status || 'Aberta')}<br/>
+          ${os.endereco ? `<strong>Endereço:</strong> ${escapeHtml(os.endereco)}<br/>` : ''}
+          <strong>Equipamento:</strong> ${escapeHtml(os.equip || '-')} (${escapeHtml(os.tipo || 'Bancada')})
+          ${os.hora ? ` &nbsp;|&nbsp; <strong>Hora:</strong> ${escapeHtml(os.hora)}` : ''}
+        </div>
+        <div class="pdf-box">
+          <strong>Problema relatado:</strong><br/>${escapeHtml(os.problema || '—')}
+        </div>
+        <div class="pdf-box">
+          <strong>Possíveis soluções / Laudo:</strong><br/>${escapeHtml(os.solucoes || '—')}
+        </div>
+        ${net ? `<div class="pdf-box"><strong>Último diagnóstico de rede (${escapeHtml(net.dataHora)}):</strong> Média ${escapeHtml(net.mediaMs ?? 'falha')} ms | Gateway ${escapeHtml(net.gateway || '-')}${net.obs ? ' | Obs: ' + escapeHtml(net.obs) : ''}</div>` : ''}
+        <div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>
+      `;
+      document.title = `${os.id} - ${os.cliente}`;
+      window.print();
+    }
+
     function switchTab(tab) {
       ['orcamentos', 'os', 'agenda', 'redes'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
@@ -394,7 +724,7 @@
     function renderDraftItens() {
       const total = draftItens.reduce((s, i) => s + i.val, 0);
       document.getElementById('orc-itens-preview').innerHTML = draftItens.map((i, idx) => `
-        <div class="item-head"><span>${i.desc}</span><span class="mono">R$ ${i.val.toFixed(2)} <button class="small ghost" onclick="draftItens.splice(${idx},1);renderDraftItens()">x</button></span></div>
+        <div class="item-head"><span>${escapeHtml(i.desc)}</span><span class="mono">R$ ${i.val.toFixed(2)} <button class="small ghost" onclick="draftItens.splice(${idx},1);renderDraftItens()">x</button></span></div>
       `).join('') + (draftItens.length ? `<div class="muted mono">Total: R$ ${total.toFixed(2)}</div>` : '');
     }
     function saveOrcamento() {
@@ -474,7 +804,7 @@
     function addLembrete() {
       const txt = document.getElementById('lembrete-txt').value.trim(); if (!txt) return toast('Digite o lembrete');
       const db = loadDB(); db.lembretes.push({ id: Date.now(), data: selectedDate, txt }); saveDB(db);
-      document.getElementById('lembrete-txt').value = ''; toast('Lembrete salvo'); renderCalendar();
+      document.getElementById('lembrete-txt').value = ''; toast('Lembrete salvo'); renderAll();
     }
     function renderCalendar() {
       const db = loadDB();
@@ -497,12 +827,18 @@
       }).join('');
       document.getElementById('cal-selected-label').textContent = selectedDate;
       const items = [
-        ...db.os.filter(o => o.data === selectedDate).map(o => ({ kind: 'OS', titulo: `[${o.id}] ${o.cliente} ${o.hora ? '• '+o.hora : ''}`, sub: o.status, action: `editOS('${o.id}')` })),
-        ...db.orcamentos.filter(o => o.data === selectedDate).map(o => ({ kind: 'Orçamento', titulo: `[${o.id}] ${o.cliente} — ${o.equip || ''}`, sub: o.status, action: `convertToOS('${o.id}')` })),
-        ...db.lembretes.filter(l => l.data === selectedDate).map(l => ({ kind: 'Lembrete', titulo: l.txt, sub: 'Nota', action: '' }))
+        ...db.os.filter(o => o.data === selectedDate).map(o => ({ kind: 'OS', id: o.id, titulo: `[${o.id}] ${o.cliente} ${o.hora ? '• '+o.hora : ''}`, sub: o.status, action: `editOS('${o.id}')` })),
+        ...db.orcamentos.filter(o => o.data === selectedDate).map(o => ({ kind: 'Orçamento', id: o.id, titulo: `[${o.id}] ${o.cliente} — ${o.equip || ''}`, sub: o.status, action: `convertToOS('${o.id}')` })),
+        ...db.lembretes.filter(l => l.data === selectedDate).map(l => ({ kind: 'Lembrete', id: '', titulo: l.txt, sub: 'Nota', action: '' }))
       ];
       document.getElementById('lista-agenda').innerHTML = items.length ? items.map(it => `
-        <div class="item"><div class="item-head"><strong>${it.kind}: ${it.titulo}</strong><span class="${statusPillClass(it.sub)}">${it.sub}</span></div>${it.action ? `<div class="row-actions"><button class="small" onclick="${it.action}">${it.kind === 'Orçamento' ? 'Converter em OS' : 'Abrir OS'}</button></div>` : ''}</div>
+        <div class="item">
+          <div class="item-head"><strong>${escapeHtml(it.kind)}: ${escapeHtml(it.titulo)}</strong><span class="${statusPillClass(it.sub)}">${escapeHtml(it.sub)}</span></div>
+          ${it.action ? `<div class="row-actions">
+            <button class="small" onclick="${it.action}">${it.kind === 'Orçamento' ? 'Converter em OS' : 'Abrir OS'}</button>
+            ${it.kind === 'OS' ? `<button class="small" onclick="exportOStoPhoneCalendar('${it.id}')">Agenda celular</button>` : ''}
+          </div>` : ''}
+        </div>
       `).join('') : '<div class="muted">Nada marcado neste dia.</div>';
     }
     function updateNetView() { document.getElementById('net-gw-view').textContent = document.getElementById('net-gw').value || '192.168.1.1'; }
@@ -537,11 +873,13 @@
       return `55${digits}`;
     }
     function buildOrcWhatsAppText(orc) {
+      const emp = loadDB().empresa;
       const itens = orc.itens || [];
       const total = itens.reduce((s, i) => s + Number(i.val || 0), 0);
       const linhas = itens.length ? itens.map(i => `- ${i.desc}: R$ ${Number(i.val || 0).toFixed(2)}`).join('\n') : '- Itens a confirmar';
       return [
-        `*SCR-Tech Informatica — Orçamento ${orc.id}*`,
+        `*${emp.nome || 'SCR-Tech Informatica'} — Orçamento ${orc.id}*`,
+        emp.fone ? `Contato: ${emp.fone}` : null,
         `Cliente: ${orc.cliente || '-'}`,
         `Equipamento: ${orc.equip || '-'}`,
         `Status: ${orc.status || 'Aberto'}`,
@@ -550,9 +888,12 @@
       ].filter(Boolean).join('\n');
     }
     function buildOSWhatsAppText(os) {
+      const db = loadDB();
+      const emp = db.empresa;
       const net = (os.redes && os.redes[0]) ? os.redes[0] : null;
       return [
-        `*SCR-Tech Informatica — Ordem de Serviço ${os.id}*`,
+        `*${emp.nome || 'SCR-Tech Informatica'} — Ordem de Serviço ${os.id}*`,
+        emp.fone ? `Contato: ${emp.fone}` : null,
         `Cliente: ${os.cliente || '-'}`,
         os.endereco ? `Endereço: ${os.endereco}` : null,
         `Equipamento: ${os.equip || '-'} (${os.tipo || 'Bancada'})`,
@@ -580,23 +921,24 @@
 
     function renderAll() {
       const db = loadDB();
+      renderTodaySummary();
       document.getElementById('orc-num').textContent = nextCode('ORC', db.orcamentos);
       if (!document.getElementById('os-edit-id').value) document.getElementById('os-num').textContent = nextCode('OS', db.os);
-      const opts = `<option value="">-- Selecionar cliente salvo --</option>` + db.clientes.map(c => `<option value="${c.nome}">${c.nome} ${c.fone ? '('+c.fone+')' : ''}</option>`).join('');
+      const opts = `<option value="">-- Selecionar cliente salvo --</option>` + db.clientes.map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)} ${c.fone ? '('+escapeHtml(c.fone)+')' : ''}</option>`).join('');
       document.getElementById('orc-cliente-select').innerHTML = opts;
       document.getElementById('os-cliente-select').innerHTML = opts;
-      document.getElementById('lista-clientes').innerHTML = db.clientes.map(c => `<div class="item"><div class="item-head"><strong>${c.nome}</strong><span class="muted mono">${c.fone || 'Sem fone'}</span></div><div class="muted">${c.endereco || 'Sem endereço'}</div></div>`).join('');
+      document.getElementById('lista-clientes').innerHTML = db.clientes.map(c => `<div class="item"><div class="item-head"><strong>${escapeHtml(c.nome)}</strong><span class="muted mono">${escapeHtml(c.fone || 'Sem fone')}</span></div><div class="muted">${escapeHtml(c.endereco || 'Sem endereço')}</div></div>`).join('');
       document.getElementById('lista-orcamentos').innerHTML = db.orcamentos.map(o => {
         const total = (o.itens || []).reduce((s,i)=>s+i.val,0);
-        return `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.equip || ''} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+o.data : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${o.osId}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}<button class="small" onclick="shareOrcWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOrcText('${o.id}')">Copiar</button></div></div>`;
+        return `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.equip || '')} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+escapeHtml(o.data) : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${escapeHtml(o.osId)}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}<button class="small" onclick="printOrcPDF('${o.id}')">PDF</button><button class="small" onclick="shareOrcWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOrcText('${o.id}')">Copiar</button></div></div>`;
       }).join('');
-      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${o.id} • ${o.cliente}</strong><span class="${statusPillClass(o.status)}">${o.status}</span></div><div class="muted">${o.fone || ''} ${o.endereco ? '• '+o.endereco : ''} • ${o.equip || ''}</div><div class="muted"><strong>Problema:</strong> ${o.problema || '—'}</div><div class="muted"><strong>Possíveis soluções:</strong> ${o.solucoes || '—'}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button><button class="small" onclick="shareOSWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOSText('${o.id}')">Copiar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
-      document.getElementById('net-os-select').innerHTML = db.os.map(o => `<option value="${o.id}">${o.id} — ${o.cliente}</option>`).join('');
+      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.fone || '')} ${o.endereco ? '• '+escapeHtml(o.endereco) : ''} • ${escapeHtml(o.equip || '')} ${o.data ? '• '+escapeHtml(o.data)+(o.hora ? ' '+escapeHtml(o.hora) : '') : ''}</div><div class="muted"><strong>Problema:</strong> ${escapeHtml(o.problema || '—')}</div><div class="muted"><strong>Possíveis soluções:</strong> ${escapeHtml(o.solucoes || '—')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button>${o.data ? `<button class="small" onclick="exportOStoPhoneCalendar('${o.id}')">Agenda celular</button>` : ''}<button class="small" onclick="printOSPDF('${o.id}')">PDF</button><button class="small" onclick="shareOSWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOSText('${o.id}')">Copiar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
+      document.getElementById('net-os-select').innerHTML = db.os.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.id)} — ${escapeHtml(o.cliente)}</option>`).join('');
       renderCalendar();
     }
     function exportBackup() {
       const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.2-${todayStr()}.json`; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.4-${todayStr()}.json`; a.click();
     }
     function importBackup(ev) {
       const file = ev.target.files[0]; if (!file) return;
