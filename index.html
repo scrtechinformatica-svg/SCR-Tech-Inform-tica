@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0D10" />
   <link rel="manifest" href="./manifest.json" />
-  <title>SCR-Tech Informatica — App Local v2.8</title>
+  <title>SCR-Tech Informatica — App Local v3.0</title>
   <style>
     :root {
       --bg: #0B0D10;
@@ -182,6 +182,8 @@
     }
     .kpi:hover { border-color: var(--accent); }
     .kpi .v { font-size: 17px; font-weight: 700; margin-top: 3px; overflow-wrap: anywhere; }
+    .kpi .v.ok { color: var(--ok); }
+    .kpi .v.danger { color: var(--danger); }
     .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
     .cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; }
@@ -264,7 +266,7 @@
       <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
       <div class="brand">
         <strong>SCR-Tech Informatica</strong>
-        <span>SYNC AUTO • v2.8</span>
+        <span>SYNC AUTO • v3.0</span>
       </div>
     </div>
     <div class="row-actions">
@@ -284,13 +286,16 @@
       <button class="nav-btn active" data-tab="inicio" onclick="switchTab('inicio')"><span>Início</span></button>
       <button class="nav-btn" data-tab="orcamentos" onclick="switchTab('orcamentos')"><span>Orçamentos</span></button>
       <button class="nav-btn" data-tab="os" onclick="switchTab('os')"><span>Ordens de Serviço</span></button>
+      <button class="nav-btn" data-tab="servicos" onclick="switchTab('servicos')"><span>Serviços</span></button>
+      <button class="nav-btn" data-tab="financeiro" onclick="switchTab('financeiro')"><span>Financeiro</span></button>
       <button class="nav-btn" data-tab="agenda" onclick="switchTab('agenda')"><span>Calendário</span></button>
       <button class="nav-btn" data-tab="redes" onclick="switchTab('redes')"><span>Redes</span></button>
-      <div class="sidebar-foot">Navegação lateral pronta para novos módulos.</div>
+      <button class="nav-btn" data-tab="obs" onclick="switchTab('obs')"><span>Observações</span></button>
+      <div class="sidebar-foot">Navegação lateral • v3.0</div>
     </aside>
 
     <main>
-      <!-- 0. INÍCIO (DASHBOARD ESSENCIAL) -->
+      <!-- INÍCIO -->
       <section id="view-inicio" class="view-grid">
         <div class="card highlight">
           <h3 class="card-title">
@@ -351,7 +356,7 @@
         </div>
       </section>
 
-      <!-- 1. ORÇAMENTOS + CLIENTES -->
+      <!-- ORÇAMENTOS + CLIENTES -->
       <section id="view-orcamentos" class="view-grid two-col hidden">
         <div class="card">
           <h3 class="card-title">Novo Orçamento <span class="pill" id="orc-num">ORC-001</span></h3>
@@ -372,10 +377,13 @@
                 <option>Cancelado</option>
               </select>
             </label>
+            <label>Puxar serviço salvo
+              <select id="orc-servico-select" onchange="applyServicoToOrc()"></select>
+            </label>
           </div>
           <div class="grid2" style="margin-top:10px;">
-            <label>Serviço / Peça <input id="orc-item-desc" placeholder="Ex.: Limpeza + Pasta térmica" /></label>
-            <label>Valor (R$) <input id="orc-item-val" type="number" step="0.01" placeholder="150.00" /></label>
+            <label>Serviço / Peça <input id="orc-item-desc" placeholder="Ex.: Formatação + Windows" /></label>
+            <label>Valor (R$) <input id="orc-item-val" type="number" step="0.01" placeholder="100.00" /></label>
           </div>
           <div class="row-actions" style="margin-top:10px;">
             <button class="small" onclick="addOrcItem()">+ Adicionar item</button>
@@ -396,7 +404,7 @@
         </div>
       </section>
 
-      <!-- 2. ORDENS DE SERVIÇO -->
+      <!-- ORDENS DE SERVIÇO -->
       <section id="view-os" class="view-grid two-col hidden">
         <div class="card">
           <h3 class="card-title">Nova / Editar Ordem de Serviço <span class="pill" id="os-num">OS-001</span></h3>
@@ -404,6 +412,9 @@
           <div class="grid2">
             <label>Cliente salvo (atalho)
               <select id="os-cliente-select" onchange="fillClienteFromSelect('os')"></select>
+            </label>
+            <label>Puxar serviço salvo
+              <select id="os-servico-select" onchange="applyServicoToOS()"></select>
             </label>
             <label>Cliente <input id="os-cliente" placeholder="Nome do cliente" /></label>
             <label>WhatsApp <input id="os-fone" placeholder="Telefone / WhatsApp" /></label>
@@ -429,6 +440,7 @@
             </label>
             <label>Data Agendamento <input id="os-data" type="date" /></label>
             <label>Hora Início <input id="os-hora" type="time" /></label>
+            <label>Valor previsto / cobrado (R$) <input id="os-valor" type="number" step="0.01" placeholder="100.00" /></label>
           </div>
           <div class="grid3" style="margin-top:10px;">
             <label>Serviço a ser feito <textarea id="os-servico" placeholder="O que o cliente pediu para executar"></textarea></label>
@@ -447,7 +459,76 @@
         </div>
       </section>
 
-      <!-- 3. CALENDÁRIO COMPLETO -->
+      <!-- SERVIÇOS (CATÁLOGO / TABELA DE PREÇOS) -->
+      <section id="view-servicos" class="view-grid two-col hidden">
+        <div class="card">
+          <h3 class="card-title">Cadastrar Serviço Padrão</h3>
+          <div class="grid2">
+            <label>Nome do Serviço <input id="srv-nome" placeholder="Ex.: Formatação + Windows" /></label>
+            <label>Valor base (R$) <input id="srv-valor" type="number" step="0.01" placeholder="100.00" /></label>
+            <label>Tipo padrão
+              <select id="srv-tipo">
+                <option>Bancada</option>
+                <option>Visita Técnica</option>
+                <option>Instalação</option>
+                <option>Remoto</option>
+              </select>
+            </label>
+            <label>Área / Categoria <input id="srv-area" placeholder="Ex.: Informática, CFTV, Balanças" /></label>
+          </div>
+          <label style="margin-top:10px;">Descrição / Checklist padrão
+            <textarea id="srv-desc" placeholder="Ex.: Backup de arquivos essenciais, instalação do sistema e drivers."></textarea>
+          </label>
+          <div class="row-actions" style="margin-top:10px;">
+            <button class="primary" onclick="saveServicoCatalogo()">Salvar no catálogo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Serviços Salvos <span class="pill mono" id="srv-count">0</span></h3>
+          <div id="lista-servicos" class="list"></div>
+        </div>
+      </section>
+
+      <!-- FINANCEIRO -->
+      <section id="view-financeiro" class="view-grid two-col hidden">
+        <div class="list">
+          <div class="card highlight">
+            <h3 class="card-title">Resumo Financeiro</h3>
+            <div class="grid3">
+              <div class="kpi" onclick="return"><div class="muted">Entradas</div><div class="v mono ok" id="fin-in">R$ 0,00</div></div>
+              <div class="kpi" onclick="return"><div class="muted">Saídas</div><div class="v mono danger" id="fin-out">R$ 0,00</div></div>
+              <div class="kpi" onclick="return"><div class="muted">Saldo</div><div class="v mono" id="fin-bal">R$ 0,00</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Novo Lançamento Manual</h3>
+            <div class="grid2">
+              <label>Tipo
+                <select id="fin-tipo">
+                  <option value="entrada">Entrada</option>
+                  <option value="saida">Saída</option>
+                </select>
+              </label>
+              <label>Valor (R$) <input id="fin-valor" type="number" step="0.01" placeholder="100.00" /></label>
+              <label>Data <input id="fin-data" type="date" /></label>
+              <label>Origem / Referência <input id="fin-origem" placeholder="Ex.: Peça, Avulso, Combustível" /></label>
+            </div>
+            <label style="margin-top:10px;">Descrição <input id="fin-desc" placeholder="Ex.: Compra de pasta térmica / Serviço avulso" /></label>
+            <div class="row-actions" style="margin-top:10px;">
+              <button class="primary" onclick="addFinanceiroManual()">Salvar lançamento</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Extrato (Automático + Manual)</h3>
+          <div id="lista-financeiro" class="list"></div>
+        </div>
+      </section>
+
+      <!-- CALENDÁRIO -->
       <section id="view-agenda" class="view-grid two-col hidden">
         <div class="card">
           <div class="cal-head">
@@ -478,7 +559,7 @@
         </div>
       </section>
 
-      <!-- 4. REDES -->
+      <!-- REDES -->
       <section id="view-redes" class="view-grid two-col hidden">
         <div class="card">
           <h3 class="card-title">Diagnóstico de Rede</h3>
@@ -505,6 +586,26 @@
             <label>Observação <input id="net-obs" placeholder="Ex.: Perda no gateway" /></label>
           </div>
           <button class="primary" style="margin-top:10px;" onclick="attachNetToOS()">Anexar diagnóstico na OS</button>
+        </div>
+      </section>
+
+      <!-- OBSERVAÇÕES -->
+      <section id="view-obs" class="view-grid two-col hidden">
+        <div class="card">
+          <h3 class="card-title">Nova Observação / Nota</h3>
+          <div class="grid2">
+            <label>Título <input id="obs-titulo" placeholder="Ex.: Fornecedor de SSD / Recado" /></label>
+            <label>Categoria <input id="obs-cat" placeholder="Ex.: Geral, Peças, Cliente" /></label>
+          </div>
+          <label style="margin-top:10px;">Texto <textarea id="obs-texto" placeholder="Escreva qualquer anotação importante..."></textarea></label>
+          <div class="row-actions" style="margin-top:10px;">
+            <button class="primary" onclick="addObservacao()">Salvar observação</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Observações Salvas <span class="pill mono" id="obs-count">0</span></h3>
+          <div id="lista-obs" class="list"></div>
         </div>
       </section>
     </main>
@@ -557,7 +658,7 @@
   <script>
     const STORAGE_KEY = 'scrtech_local_v2';
     const SYNC_CFG_KEY = 'scrtech_sync_cfg_v1';
-    const TABS = ['inicio', 'orcamentos', 'os', 'agenda', 'redes'];
+    const TABS = ['inicio', 'orcamentos', 'os', 'servicos', 'financeiro', 'agenda', 'redes', 'obs'];
     const SERVICE_TYPES = ['Bancada', 'Visita Técnica', 'Instalação', 'Remoto'];
     const ACTIVE_OS_STATUSES = ['Aberta', 'Em andamento', 'Em espera', 'Pausada'];
     let draftItens = [];
@@ -590,10 +691,16 @@
       updatedAt: 0,
       empresa: defaultEmpresa(),
       clientes: [{ id: 'CLI-001', nome: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro, Campos dos Goytacazes' }],
+      servicos: [
+        { id: 'SRV-001', nome: 'Formatação + Windows', valor: 100, tipo: 'Bancada', area: 'Informática', desc: 'Backup essencial, instalação do sistema, drivers e ajustes.' }
+      ],
       orcamentos: [{ id: 'ORC-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', data: todayStr(), status: 'Em aprovação', itens: [{ desc: 'Limpeza completa', val: 140 }], osId: null }],
-      os: [{ id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Em andamento', data: todayStr(), hora: '14:00', servico: 'Limpeza interna e troca de pasta térmica', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }],
-      lembretes: []
+      os: [{ id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Em andamento', data: todayStr(), hora: '14:00', valor: 140, servico: 'Limpeza interna e troca de pasta térmica', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }],
+      financeiro: [],
+      lembretes: [],
+      observacoes: []
     });
+
     function normalizeDB(raw) {
       const base = defaultDB();
       if (!raw || typeof raw !== 'object') return base;
@@ -601,11 +708,61 @@
         updatedAt: Number(raw.updatedAt || 0),
         empresa: { ...base.empresa, ...(raw.empresa || {}) },
         clientes: Array.isArray(raw.clientes) ? raw.clientes : [],
+        servicos: Array.isArray(raw.servicos) ? raw.servicos : base.servicos,
         orcamentos: Array.isArray(raw.orcamentos) ? raw.orcamentos : [],
-        os: Array.isArray(raw.os) ? raw.os.map(o => ({ servico: '', ...o })) : [],
-        lembretes: Array.isArray(raw.lembretes) ? raw.lembretes : []
+        os: Array.isArray(raw.os) ? raw.os.map(o => ({ servico: '', valor: 0, ...o })) : [],
+        financeiro: Array.isArray(raw.financeiro) ? raw.financeiro : [],
+        lembretes: Array.isArray(raw.lembretes) ? raw.lembretes : [],
+        observacoes: Array.isArray(raw.observacoes) ? raw.observacoes : []
       };
     }
+
+    function syncFinanceiroFromDocs(db) {
+      db.financeiro = Array.isArray(db.financeiro) ? db.financeiro : [];
+      const existingRefs = new Set(db.financeiro.map(f => f.refKey).filter(Boolean));
+      const hoje = todayStr();
+
+      db.orcamentos.forEach(o => {
+        if (o.status === 'Pago') {
+          const refKey = `ORC:${o.id}`;
+          if (!existingRefs.has(refKey)) {
+            const total = (o.itens || []).reduce((s, i) => s + Number(i.val || 0), 0);
+            db.financeiro.unshift({
+              id: `FIN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              refKey,
+              tipo: 'entrada',
+              valor: total,
+              data: o.data || hoje,
+              origem: `Orçamento ${o.id}`,
+              desc: `${o.cliente}${o.equip ? ' — ' + o.equip : ''}`,
+              auto: true
+            });
+            existingRefs.add(refKey);
+          }
+        }
+      });
+
+      db.os.forEach(o => {
+        if (o.status === 'Fechada') {
+          const refKey = `OS:${o.id}`;
+          if (!existingRefs.has(refKey)) {
+            const val = Number(o.valor || 0);
+            db.financeiro.unshift({
+              id: `FIN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              refKey,
+              tipo: 'entrada',
+              valor: val,
+              data: o.data || hoje,
+              origem: `OS ${o.id} (${o.tipo || 'Bancada'})`,
+              desc: `${o.cliente}${o.servico ? ' — ' + o.servico : ''}`,
+              auto: true
+            });
+            existingRefs.add(refKey);
+          }
+        }
+      });
+    }
+
     function loadDB() { try { return normalizeDB(JSON.parse(localStorage.getItem(STORAGE_KEY))); } catch { return defaultDB(); } }
     function setSyncBadge(text, cls = '') {
       const el = document.getElementById('sync-status'); el.textContent = text; el.className = `sync-badge ${cls}`.trim();
@@ -613,6 +770,7 @@
     }
     function saveDB(db, { skipCloud = false } = {}) {
       const normalized = normalizeDB({ ...db, updatedAt: skipCloud ? (db.updatedAt || Date.now()) : Date.now() });
+      syncFinanceiroFromDocs(normalized);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
       if (!skipCloud && !applyingRemote && dbRef) {
         setSyncBadge('Sincronizando...', 'warn');
@@ -654,6 +812,7 @@
     function closeEmpresaModal() { document.getElementById('empresa-modal').classList.remove('open'); }
     function saveEmpresa() { const db = loadDB(); db.empresa = { nome: document.getElementById('emp-nome').value.trim() || 'SCR-Tech Informatica', doc: document.getElementById('emp-doc').value.trim(), fone: document.getElementById('emp-fone').value.trim(), endereco: document.getElementById('emp-end').value.trim(), obs: document.getElementById('emp-obs').value.trim() }; saveDB(db); closeEmpresaModal(); toast('Dados da empresa salvos'); }
     function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function fmtMoney(v) { return `R$ ${Number(v || 0).toFixed(2).replace('.', ',')}`; }
 
     function pad2(n) { return String(n).padStart(2, '0'); }
     function escapeICS(text) { return String(text || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
@@ -680,22 +839,89 @@
       toast('Evento .ics gerado — abra no calendário do celular');
     }
 
+    function saveServicoCatalogo() {
+      const nome = document.getElementById('srv-nome').value.trim();
+      if (!nome) return toast('Informe o nome do serviço');
+      const db = loadDB();
+      db.servicos.unshift({
+        id: nextCode('SRV', db.servicos),
+        nome,
+        valor: parseFloat(document.getElementById('srv-valor').value || 0),
+        tipo: document.getElementById('srv-tipo').value,
+        area: document.getElementById('srv-area').value.trim() || 'Geral',
+        desc: document.getElementById('srv-desc').value.trim()
+      });
+      saveDB(db);
+      ['srv-nome', 'srv-valor', 'srv-area', 'srv-desc'].forEach(id => document.getElementById(id).value = '');
+      toast('Serviço salvo no catálogo');
+      renderAll();
+    }
+    function applyServicoToOrc() {
+      const id = document.getElementById('orc-servico-select').value;
+      if (!id) return;
+      const srv = loadDB().servicos.find(s => s.id === id);
+      if (!srv) return;
+      document.getElementById('orc-item-desc').value = srv.nome;
+      document.getElementById('orc-item-val').value = Number(srv.valor || 0).toFixed(2);
+    }
+    function applyServicoToOS() {
+      const id = document.getElementById('os-servico-select').value;
+      if (!id) return;
+      const srv = loadDB().servicos.find(s => s.id === id);
+      if (!srv) return;
+      document.getElementById('os-servico').value = srv.nome + (srv.desc ? ` — ${srv.desc}` : '');
+      document.getElementById('os-tipo').value = srv.tipo || 'Bancada';
+      document.getElementById('os-valor').value = Number(srv.valor || 0).toFixed(2);
+    }
+
+    function addFinanceiroManual() {
+      const valor = parseFloat(document.getElementById('fin-valor').value || 0);
+      if (!valor || valor <= 0) return toast('Informe um valor válido');
+      const db = loadDB();
+      db.financeiro.unshift({
+        id: `FIN-${Date.now()}`,
+        tipo: document.getElementById('fin-tipo').value,
+        valor,
+        data: document.getElementById('fin-data').value || todayStr(),
+        origem: document.getElementById('fin-origem').value.trim() || 'Manual',
+        desc: document.getElementById('fin-desc').value.trim() || 'Lançamento avulso',
+        auto: false
+      });
+      saveDB(db);
+      ['fin-valor', 'fin-origem', 'fin-desc'].forEach(id => document.getElementById(id).value = '');
+      toast('Lançamento salvo');
+      renderAll();
+    }
+
+    function addObservacao() {
+      const texto = document.getElementById('obs-texto').value.trim();
+      if (!texto) return toast('Digite uma observação');
+      const db = loadDB();
+      db.observacoes.unshift({
+        id: `OBS-${Date.now()}`,
+        titulo: document.getElementById('obs-titulo').value.trim() || 'Nota',
+        cat: document.getElementById('obs-cat').value.trim() || 'Geral',
+        data: new Date().toLocaleString('pt-BR'),
+        texto
+      });
+      saveDB(db);
+      ['obs-titulo', 'obs-cat', 'obs-texto'].forEach(id => document.getElementById(id).value = '');
+      toast('Observação salva');
+      renderAll();
+    }
+
     function renderHome() {
       const db = loadDB(), hoje = localISODate(0);
       document.getElementById('home-updated-label').textContent = `Hoje: ${hoje}`;
-
       const osAtivas = db.os.filter(o => ACTIVE_OS_STATUSES.includes(o.status)).length;
-      const orcTotal = db.orcamentos.reduce((s, o) => s + (o.itens || []).reduce((a, i) => a + Number(i.val || 0), 0), 0);
-      const lemFuturos = db.lembretes.filter(l => l.data >= hoje).length;
-
+      const saldo = db.financeiro.reduce((s, f) => s + (f.tipo === 'saida' ? -Number(f.valor || 0) : Number(f.valor || 0)), 0);
       document.getElementById('home-category-kpis').innerHTML = [
         { label: 'Ordens de Serviço', val: `${osAtivas} ativas`, sub: `${db.os.length} no total`, tab: 'os' },
-        { label: 'Orçamentos', val: `${db.orcamentos.length} sal.`, sub: `R$ ${orcTotal.toFixed(2)}`, tab: 'orcamentos' },
-        { label: 'Clientes', val: `${db.clientes.length} cad.`, sub: 'Base rápida', tab: 'orcamentos' },
-        { label: 'Lembretes', val: `${lemFuturos} ativos`, sub: `${db.lembretes.length} no total`, tab: 'agenda' }
+        { label: 'Orçamentos', val: `${db.orcamentos.length} sal.`, sub: `${db.servicos.length} serviços`, tab: 'orcamentos' },
+        { label: 'Financeiro', val: fmtMoney(saldo), sub: `${db.financeiro.length} lançamentos`, tab: 'financeiro' },
+        { label: 'Observações', val: `${db.observacoes.length} notas`, sub: `${db.clientes.length} clientes`, tab: 'obs' }
       ].map(k => `<button class="kpi" onclick="switchTab('${k.tab}')"><div class="muted">${escapeHtml(k.label)}</div><div class="v mono">${escapeHtml(k.val)}</div><div class="muted">${escapeHtml(k.sub)}</div></button>`).join('');
 
-      // Calendário compacto com sinalizações
       document.getElementById('home-cal-dow').innerHTML = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d => `<div class="cal-dow">${d}</div>`).join('');
       const year = calCursor.getFullYear(), month = calCursor.getMonth();
       document.getElementById('home-cal-month').textContent = calCursor.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
@@ -723,29 +949,16 @@
         ? dayItems.map(it => `<div class="item"><div class="item-head"><strong>${escapeHtml(it.txt)}</strong><span class="${statusPillClass(it.st)}">${escapeHtml(it.st)}</span></div>${it.osId ? `<div class="row-actions"><button class="small" onclick="editOS('${it.osId}')">Abrir OS</button><button class="small" onclick="exportOStoPhoneCalendar('${it.osId}')">Agenda celular</button></div>` : ''}</div>`).join('')
         : '<div class="muted">Sem serviços ou lembretes neste dia.</div>';
 
-      // Futuros serviços (lembranças)
-      const futureOS = db.os
-        .filter(o => ACTIVE_OS_STATUSES.includes(o.status) && o.data && o.data > hoje)
-        .map(o => ({ sort: `${o.data}_${o.hora || '99:99'}`, when: `${o.data}${o.hora ? ' ' + o.hora : ''}`, title: `[${o.id}] ${o.cliente} — ${o.tipo || 'Bancada'}`, sub: o.servico || o.equip || '', osId: o.id }));
-      const futureLem = db.lembretes
-        .filter(l => l.data && l.data > hoje)
-        .map(l => ({ sort: `${l.data}_99:99`, when: `${l.data} • Lembrete`, title: l.txt, sub: '', osId: null }));
+      const futureOS = db.os.filter(o => ACTIVE_OS_STATUSES.includes(o.status) && o.data && o.data > hoje).map(o => ({ sort: `${o.data}_${o.hora || '99:99'}`, when: `${o.data}${o.hora ? ' ' + o.hora : ''}`, title: `[${o.id}] ${o.cliente} — ${o.tipo || 'Bancada'}`, sub: o.servico || o.equip || '', osId: o.id }));
+      const futureLem = db.lembretes.filter(l => l.data && l.data > hoje).map(l => ({ sort: `${l.data}_99:99`, when: `${l.data} • Lembrete`, title: l.txt, sub: '', osId: null }));
       const futureAll = [...futureOS, ...futureLem].sort((a, b) => a.sort.localeCompare(b.sort));
       document.getElementById('home-future-count').textContent = String(futureAll.length);
-      document.getElementById('home-future-list').innerHTML = futureAll.length
-        ? futureAll.slice(0, 6).map(f => `<div class="item"><div class="item-head"><strong class="mono">${escapeHtml(f.when)}</strong>${f.osId ? `<button class="small" onclick="exportOStoPhoneCalendar('${f.osId}')">Agenda celular</button>` : ''}</div><div>${escapeHtml(f.title)}</div>${f.sub ? `<div class="muted">${escapeHtml(f.sub)}</div>` : ''}</div>`).join('')
-        : '<div class="muted">Nenhum serviço futuro agendado.</div>';
+      document.getElementById('home-future-list').innerHTML = futureAll.length ? futureAll.slice(0, 6).map(f => `<div class="item"><div class="item-head"><strong class="mono">${escapeHtml(f.when)}</strong>${f.osId ? `<button class="small" onclick="exportOStoPhoneCalendar('${f.osId}')">Agenda celular</button>` : ''}</div><div>${escapeHtml(f.title)}</div>${f.sub ? `<div class="muted">${escapeHtml(f.sub)}</div>` : ''}</div>`).join('') : '<div class="muted">Nenhum serviço futuro agendado.</div>';
 
-      // Serviços esquecidos (ativos atrasados ou sem data)
-      const forgotten = db.os
-        .filter(o => ACTIVE_OS_STATUSES.includes(o.status) && (!o.data || o.data < hoje))
-        .map(o => ({ ...o, reason: !o.data ? 'Sem data definida' : `Atrasada desde ${o.data}` }));
+      const forgotten = db.os.filter(o => ACTIVE_OS_STATUSES.includes(o.status) && (!o.data || o.data < hoje)).map(o => ({ ...o, reason: !o.data ? 'Sem data definida' : `Atrasada desde ${o.data}` }));
       document.getElementById('home-forgotten-count').textContent = String(forgotten.length);
-      document.getElementById('home-forgotten-list').innerHTML = forgotten.length
-        ? forgotten.slice(0, 6).map(o => `<div class="item"><div class="item-head"><strong>[${escapeHtml(o.id)}] ${escapeHtml(o.cliente)}</strong><span class="pill warn">${escapeHtml(o.reason)}</span></div><div class="muted">${escapeHtml(o.tipo || 'Bancada')} • ${escapeHtml(o.servico || o.problema || o.equip || '')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Revisar OS</button></div></div>`).join('')
-        : '<div class="muted">Nenhuma OS esquecida ou atrasada.</div>';
+      document.getElementById('home-forgotten-list').innerHTML = forgotten.length ? forgotten.slice(0, 6).map(o => `<div class="item"><div class="item-head"><strong>[${escapeHtml(o.id)}] ${escapeHtml(o.cliente)}</strong><span class="pill warn">${escapeHtml(o.reason)}</span></div><div class="muted">${escapeHtml(o.tipo || 'Bancada')} • ${escapeHtml(o.servico || o.problema || o.equip || '')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Revisar OS</button></div></div>`).join('') : '<div class="muted">Nenhuma OS esquecida ou atrasada.</div>';
 
-      // Todos os tipos de serviços
       document.getElementById('home-types-grid').innerHTML = SERVICE_TYPES.map(type => {
         const list = db.os.filter(o => (o.tipo || 'Bancada') === type);
         const active = list.filter(o => ACTIVE_OS_STATUSES.includes(o.status)).length;
@@ -754,7 +967,7 @@
     }
 
     function renderEmpresaHeaderPDF(emp, tituloDoc, codigo, dataRef) { return `<div class="pdf-header"><div class="pdf-company"><h1>${escapeHtml(emp.nome)}</h1><p>${[emp.doc ? 'CNPJ/CPF: ' + emp.doc : '', emp.fone ? 'Tel/WhatsApp: ' + emp.fone : ''].filter(Boolean).map(escapeHtml).join(' • ')}</p>${emp.endereco ? `<p>${escapeHtml(emp.endereco)}</p>` : ''}</div><div class="pdf-meta"><div><strong>${escapeHtml(tituloDoc)}</strong></div><div>Código: <strong>${escapeHtml(codigo)}</strong></div><div>Emissão: ${escapeHtml(dataRef || new Date().toLocaleDateString('pt-BR'))}</div></div></div>`; }
-    function printOrcPDF(orcId) { const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return; const itens = orc.itens || [], total = itens.reduce((s, i) => s + Number(i.val || 0), 0); const rows = itens.length ? itens.map(i => `<tr><td>${escapeHtml(i.desc)}</td><td style="text-align:right;">R$ ${Number(i.val || 0).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="2">Itens a confirmar</td></tr>`; document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORÇAMENTO', orc.id, orc.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(orc.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(orc.fone || '-')} | <strong>Status:</strong> ${escapeHtml(orc.status || 'Aberto')}<br/>${orc.endereco ? `<strong>Endereço:</strong> ${escapeHtml(orc.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(orc.equip || '-')}</div><table class="pdf-table"><thead><tr><th>Serviço / Peça</th><th style="text-align:right;width:130px;">Valor</th></tr></thead><tbody>${rows}</tbody></table><div class="pdf-total">Total: R$ ${total.toFixed(2)}</div><div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`; document.title = `${orc.id} - ${orc.cliente}`; window.print(); }
+    function printOrcPDF(orcId) { const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return; const itens = orc.itens || [], total = itens.reduce((s, i) => s + Number(i.val || 0), 0); const rows = itens.length ? itens.map(i => `<tr><td>${escapeHtml(i.desc)}</td><td style="text-align:right;">${fmtMoney(i.val)}</td></tr>`).join('') : `<tr><td colspan="2">Itens a confirmar</td></tr>`; document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORÇAMENTO', orc.id, orc.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(orc.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(orc.fone || '-')} | <strong>Status:</strong> ${escapeHtml(orc.status || 'Aberto')}<br/>${orc.endereco ? `<strong>Endereço:</strong> ${escapeHtml(orc.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(orc.equip || '-')}</div><table class="pdf-table"><thead><tr><th>Serviço / Peça</th><th style="text-align:right;width:130px;">Valor</th></tr></thead><tbody>${rows}</tbody></table><div class="pdf-total">Total: ${fmtMoney(total)}</div><div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`; document.title = `${orc.id} - ${orc.cliente}`; window.print(); }
     function printOSPDF(osId) { const db = loadDB(), os = db.os.find(o => o.id === osId); if (!os) return; const net = (os.redes && os.redes[0]) ? os.redes[0] : null; document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORDEM DE SERVIÇO', os.id, os.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(os.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(os.fone || '-')} | <strong>Status:</strong> ${escapeHtml(os.status || 'Aberta')}<br/>${os.endereco ? `<strong>Endereço:</strong> ${escapeHtml(os.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(os.equip || '-')} (${escapeHtml(os.tipo || 'Bancada')})${os.hora ? ` | <strong>Hora:</strong> ${escapeHtml(os.hora)}` : ''}</div><div class="pdf-box"><strong>Serviço a ser feito:</strong><br/>${escapeHtml(os.servico || '—')}</div><div class="pdf-box"><strong>Problema relatado:</strong><br/>${escapeHtml(os.problema || '—')}</div><div class="pdf-box"><strong>Possíveis soluções / Laudo:</strong><br/>${escapeHtml(os.solucoes || '—')}</div>${net ? `<div class="pdf-box"><strong>Último diagnóstico de rede (${escapeHtml(net.dataHora)}):</strong> Média ${escapeHtml(net.mediaMs ?? 'falha')} ms | Gateway ${escapeHtml(net.gateway || '-')}${net.obs ? ' | Obs: ' + escapeHtml(net.obs) : ''}</div>` : ''}<div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`; document.title = `${os.id} - ${os.cliente}`; window.print(); }
 
     function switchTab(tab) {
@@ -769,12 +982,12 @@
     function upsertCliente(db, nome, fone, endereco) { if (!nome) return; const found = db.clientes.find(c => c.nome.toLowerCase() === nome.toLowerCase()); if (found) { found.fone = fone || found.fone; found.endereco = endereco || found.endereco; } else { db.clientes.unshift({ id: nextCode('CLI', db.clientes), nome, fone: fone || '', endereco: endereco || '' }); } }
     function fillClienteFromSelect(prefix) { const db = loadDB(), nome = document.getElementById(`${prefix}-cliente-select`).value, c = db.clientes.find(x => x.nome === nome); if (!c) return; document.getElementById(`${prefix}-cliente`).value = c.nome; document.getElementById(`${prefix}-fone`).value = c.fone || ''; document.getElementById(`${prefix}-end`).value = c.endereco || ''; }
     function addOrcItem() { const desc = document.getElementById('orc-item-desc').value.trim(), val = parseFloat(document.getElementById('orc-item-val').value || 0); if (!desc) return toast('Informe o item'); draftItens.push({ desc, val }); document.getElementById('orc-item-desc').value = ''; document.getElementById('orc-item-val').value = ''; renderDraftItens(); }
-    function renderDraftItens() { const total = draftItens.reduce((s, i) => s + i.val, 0); document.getElementById('orc-itens-preview').innerHTML = draftItens.map((i, idx) => `<div class="item-head"><span>${escapeHtml(i.desc)}</span><span class="mono">R$ ${i.val.toFixed(2)} <button class="small ghost" onclick="draftItens.splice(${idx},1);renderDraftItens()">x</button></span></div>`).join('') + (draftItens.length ? `<div class="muted mono">Total: R$ ${total.toFixed(2)}</div>` : ''); }
+    function renderDraftItens() { const total = draftItens.reduce((s, i) => s + i.val, 0); document.getElementById('orc-itens-preview').innerHTML = draftItens.map((i, idx) => `<div class="item-head"><span>${escapeHtml(i.desc)}</span><span class="mono">${fmtMoney(i.val)} <button class="small ghost" onclick="draftItens.splice(${idx},1);renderDraftItens()">x</button></span></div>`).join('') + (draftItens.length ? `<div class="muted mono">Total: ${fmtMoney(total)}</div>` : ''); }
     function saveOrcamento() { const db = loadDB(), cliente = document.getElementById('orc-cliente').value.trim(); if (!cliente) return toast('Informe o cliente'); const fone = document.getElementById('orc-fone').value.trim(), endereco = document.getElementById('orc-end').value.trim(); upsertCliente(db, cliente, fone, endereco); db.orcamentos.unshift({ id: nextCode('ORC', db.orcamentos), cliente, fone, endereco, equip: document.getElementById('orc-equip').value.trim(), data: document.getElementById('orc-data').value, status: document.getElementById('orc-status').value, itens: [...draftItens], osId: null }); saveDB(db); draftItens = []; renderDraftItens(); ['orc-cliente','orc-fone','orc-end','orc-equip','orc-data'].forEach(id => document.getElementById(id).value = ''); toast('Orçamento salvo e sincronizado'); renderAll(); }
-    function convertToOS(orcId) { const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return; if (orc.osId) return toast(`Já convertido em ${orc.osId}`); const osId = nextCode('OS', db.os); const itensTxt = (orc.itens || []).map(i => `${i.desc} (R$${i.val.toFixed(2)})`).join(', '); db.os.unshift({ id: osId, cliente: orc.cliente, fone: orc.fone || '', endereco: orc.endereco || '', equip: orc.equip || '', tipo: 'Bancada', status: 'Aberta', data: orc.data || '', hora: '', servico: itensTxt || `Convertido de ${orc.id}`, problema: '', solucoes: '', redes: [] }); orc.osId = osId; saveDB(db); toast(`Convertido em ${osId}`); switchTab('os'); }
-    function saveOS() { const db = loadDB(), editId = document.getElementById('os-edit-id').value, cliente = document.getElementById('os-cliente').value.trim(); if (!cliente) return toast('Informe o cliente'); const fone = document.getElementById('os-fone').value.trim(), endereco = document.getElementById('os-end').value.trim(); upsertCliente(db, cliente, fone, endereco); const payload = { id: editId || nextCode('OS', db.os), cliente, fone, endereco, equip: document.getElementById('os-equip').value.trim(), tipo: document.getElementById('os-tipo').value, status: document.getElementById('os-status').value, data: document.getElementById('os-data').value, hora: document.getElementById('os-hora').value, servico: document.getElementById('os-servico').value.trim(), problema: document.getElementById('os-problema').value.trim(), solucoes: document.getElementById('os-solucoes').value.trim(), redes: editId ? (db.os.find(x => x.id === editId)?.redes || []) : [] }; if (editId) { const idx = db.os.findIndex(x => x.id === editId); db.os[idx] = payload; } else { db.os.unshift(payload); } saveDB(db); clearOSForm(); toast('OS salva e sincronizada'); renderAll(); }
-    function editOS(id) { const db = loadDB(), o = db.os.find(x => x.id === id); if (!o) return; document.getElementById('os-edit-id').value = o.id; document.getElementById('os-num').textContent = o.id; document.getElementById('os-cliente').value = o.cliente || ''; document.getElementById('os-fone').value = o.fone || ''; document.getElementById('os-end').value = o.endereco || ''; document.getElementById('os-equip').value = o.equip || ''; document.getElementById('os-tipo').value = o.tipo || 'Bancada'; document.getElementById('os-status').value = o.status || 'Aberta'; document.getElementById('os-data').value = o.data || ''; document.getElementById('os-hora').value = o.hora || ''; document.getElementById('os-servico').value = o.servico || ''; document.getElementById('os-problema').value = o.problema || ''; document.getElementById('os-solucoes').value = o.solucoes || ''; switchTab('os'); }
-    function clearOSForm() { document.getElementById('os-edit-id').value = ''; ['os-cliente','os-fone','os-end','os-equip','os-data','os-hora','os-servico','os-problema','os-solucoes'].forEach(id => document.getElementById(id).value = ''); renderAll(); }
+    function convertToOS(orcId) { const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return; if (orc.osId) return toast(`Já convertido em ${orc.osId}`); const osId = nextCode('OS', db.os); const itensTxt = (orc.itens || []).map(i => `${i.desc} (${fmtMoney(i.val)})`).join(', '); const total = (orc.itens || []).reduce((s, i) => s + Number(i.val || 0), 0); db.os.unshift({ id: osId, cliente: orc.cliente, fone: orc.fone || '', endereco: orc.endereco || '', equip: orc.equip || '', tipo: 'Bancada', status: 'Aberta', data: orc.data || '', hora: '', valor: total, servico: itensTxt || `Convertido de ${orc.id}`, problema: '', solucoes: '', redes: [] }); orc.osId = osId; saveDB(db); toast(`Convertido em ${osId}`); switchTab('os'); }
+    function saveOS() { const db = loadDB(), editId = document.getElementById('os-edit-id').value, cliente = document.getElementById('os-cliente').value.trim(); if (!cliente) return toast('Informe o cliente'); const fone = document.getElementById('os-fone').value.trim(), endereco = document.getElementById('os-end').value.trim(); upsertCliente(db, cliente, fone, endereco); const payload = { id: editId || nextCode('OS', db.os), cliente, fone, endereco, equip: document.getElementById('os-equip').value.trim(), tipo: document.getElementById('os-tipo').value, status: document.getElementById('os-status').value, data: document.getElementById('os-data').value, hora: document.getElementById('os-hora').value, valor: parseFloat(document.getElementById('os-valor').value || 0), servico: document.getElementById('os-servico').value.trim(), problema: document.getElementById('os-problema').value.trim(), solucoes: document.getElementById('os-solucoes').value.trim(), redes: editId ? (db.os.find(x => x.id === editId)?.redes || []) : [] }; if (editId) { const idx = db.os.findIndex(x => x.id === editId); db.os[idx] = payload; } else { db.os.unshift(payload); } saveDB(db); clearOSForm(); toast('OS salva e sincronizada'); renderAll(); }
+    function editOS(id) { const db = loadDB(), o = db.os.find(x => x.id === id); if (!o) return; document.getElementById('os-edit-id').value = o.id; document.getElementById('os-num').textContent = o.id; document.getElementById('os-cliente').value = o.cliente || ''; document.getElementById('os-fone').value = o.fone || ''; document.getElementById('os-end').value = o.endereco || ''; document.getElementById('os-equip').value = o.equip || ''; document.getElementById('os-tipo').value = o.tipo || 'Bancada'; document.getElementById('os-status').value = o.status || 'Aberta'; document.getElementById('os-data').value = o.data || ''; document.getElementById('os-hora').value = o.hora || ''; document.getElementById('os-valor').value = o.valor || ''; document.getElementById('os-servico').value = o.servico || ''; document.getElementById('os-problema').value = o.problema || ''; document.getElementById('os-solucoes').value = o.solucoes || ''; switchTab('os'); }
+    function clearOSForm() { document.getElementById('os-edit-id').value = ''; ['os-cliente','os-fone','os-end','os-equip','os-data','os-hora','os-valor','os-servico','os-problema','os-solucoes'].forEach(id => document.getElementById(id).value = ''); renderAll(); }
     function shiftMonth(delta) { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1); renderCalendar(); renderHome(); }
     function goToday() { const now = new Date(); calCursor = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = todayStr(); renderCalendar(); renderHome(); }
     function startFromSelectedDate(kind) { if (kind === 'os') { clearOSForm(); document.getElementById('os-data').value = selectedDate; switchTab('os'); } else { document.getElementById('orc-data').value = selectedDate; switchTab('orcamentos'); } }
@@ -796,7 +1009,7 @@
     async function runPingTest() { const target = document.getElementById('net-target').value.trim(), log = document.getElementById('net-log'), times = []; for (let i = 0; i < 4; i++) { const t0 = performance.now(); try { await fetch(`${target}${target.includes('?') ? '&' : '?'}r=${Date.now()}_${i}`, { mode: 'no-cors', cache: 'no-store' }); times.push(Math.round(performance.now() - t0)); } catch { times.push(null); } } const ok = times.filter(x => x !== null), avg = ok.length ? Math.round(ok.reduce((a,b)=>a+b,0)/ok.length) : null; document.getElementById('net-ping-avg').textContent = avg !== null ? `${avg} ms` : 'Falha'; lastNetReport = { dataHora: new Date().toLocaleString('pt-BR'), gateway: document.getElementById('net-gw').value, ipPublico: document.getElementById('net-ip-pub').textContent, alvo: target, amostrasMs: times, mediaMs: avg }; log.textContent = JSON.stringify(lastNetReport, null, 2); }
     function attachNetToOS() { if (!lastNetReport) return toast('Execute um teste primeiro'); const osId = document.getElementById('net-os-select').value, obs = document.getElementById('net-obs').value.trim(), db = loadDB(), o = db.os.find(x => x.id === osId); if (!o) return toast('Selecione uma OS'); o.redes = o.redes || []; o.redes.unshift({ ...lastNetReport, obs }); saveDB(db); toast(`Anexado em ${osId}`); }
     function normalizeBRPhone(raw) { const digits = String(raw || '').replace(/\D/g, ''); if (!digits) return ''; if (digits.startsWith('55') && digits.length >= 12) return digits; return `55${digits}`; }
-    function buildOrcWhatsAppText(orc) { const emp = loadDB().empresa, itens = orc.itens || [], total = itens.reduce((s, i) => s + Number(i.val || 0), 0), linhas = itens.length ? itens.map(i => `- ${i.desc}: R$ ${Number(i.val || 0).toFixed(2)}`).join('\n') : '- Itens a confirmar'; return [`*${emp.nome || 'SCR-Tech Informatica'} — Orçamento ${orc.id}*`, emp.fone ? `Contato: ${emp.fone}` : null, `Cliente: ${orc.cliente || '-'}`, `Equipamento: ${orc.equip || '-'}`, `Status: ${orc.status || 'Aberto'}`, orc.data ? `Data ref.: ${orc.data}` : null, '', '*Itens:*', linhas, `*Total: R$ ${total.toFixed(2)}*`].filter(Boolean).join('\n'); }
+    function buildOrcWhatsAppText(orc) { const emp = loadDB().empresa, itens = orc.itens || [], total = itens.reduce((s, i) => s + Number(i.val || 0), 0), linhas = itens.length ? itens.map(i => `- ${i.desc}: ${fmtMoney(i.val)}`).join('\n') : '- Itens a confirmar'; return [`*${emp.nome || 'SCR-Tech Informatica'} — Orçamento ${orc.id}*`, emp.fone ? `Contato: ${emp.fone}` : null, `Cliente: ${orc.cliente || '-'}`, `Equipamento: ${orc.equip || '-'}`, `Status: ${orc.status || 'Aberto'}`, orc.data ? `Data ref.: ${orc.data}` : null, '', '*Itens:*', linhas, `*Total: ${fmtMoney(total)}*`].filter(Boolean).join('\n'); }
     function buildOSWhatsAppText(os) { const db = loadDB(), emp = db.empresa, net = (os.redes && os.redes[0]) ? os.redes[0] : null; return [`*${emp.nome || 'SCR-Tech Informatica'} — Ordem de Serviço ${os.id}*`, emp.fone ? `Contato: ${emp.fone}` : null, `Cliente: ${os.cliente || '-'}`, os.endereco ? `Endereço: ${os.endereco}` : null, `Equipamento: ${os.equip || '-'} (${os.tipo || 'Bancada'})`, `Status: ${os.status || 'Aberta'}`, os.data ? `Agendamento: ${os.data}${os.hora ? ' às ' + os.hora : ''}` : null, '', `*Serviço a ser feito:* ${os.servico || '-'}`, `*Problema relatado:* ${os.problema || '-'}`, `*Possíveis soluções:* ${os.solucoes || '-'}`, net ? `Rede (${net.dataHora}): média ${net.mediaMs ?? 'falha'} ms | GW ${net.gateway || '-'}${net.obs ? ' | ' + net.obs : ''}` : null].filter(Boolean).join('\n'); }
     async function shareWhatsApp(fone, texto) { const phone = normalizeBRPhone(fone); if (!phone) return copyText(texto, 'Sem WhatsApp — texto copiado'); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer'); }
     async function copyText(texto, msg = 'Texto copiado') { try { await navigator.clipboard.writeText(texto); toast(msg); } catch { toast('Não foi possível copiar'); } }
@@ -809,15 +1022,34 @@
       const db = loadDB(); renderHome();
       document.getElementById('orc-num').textContent = nextCode('ORC', db.orcamentos);
       if (!document.getElementById('os-edit-id').value) document.getElementById('os-num').textContent = nextCode('OS', db.os);
+
       const opts = `<option value="">-- Selecionar cliente salvo --</option>` + db.clientes.map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)} ${c.fone ? '('+escapeHtml(c.fone)+')' : ''}</option>`).join('');
       document.getElementById('orc-cliente-select').innerHTML = opts; document.getElementById('os-cliente-select').innerHTML = opts;
+
+      const srvOpts = `<option value="">-- Puxar serviço salvo --</option>` + db.servicos.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nome)} (${fmtMoney(s.valor)})</option>`).join('');
+      document.getElementById('orc-servico-select').innerHTML = srvOpts; document.getElementById('os-servico-select').innerHTML = srvOpts;
+
+      document.getElementById('srv-count').textContent = String(db.servicos.length);
+      document.getElementById('lista-servicos').innerHTML = db.servicos.map(s => `<div class="item"><div class="item-head"><strong>${escapeHtml(s.nome)}</strong><span class="pill ok mono">${fmtMoney(s.valor)}</span></div><div class="muted">${escapeHtml(s.tipo || 'Bancada')} • ${escapeHtml(s.area || 'Geral')}</div>${s.desc ? `<div class="muted">${escapeHtml(s.desc)}</div>` : ''}</div>`).join('');
+
+      const entradas = db.financeiro.filter(f => f.tipo === 'entrada').reduce((s, f) => s + Number(f.valor || 0), 0);
+      const saidas = db.financeiro.filter(f => f.tipo === 'saida').reduce((s, f) => s + Number(f.valor || 0), 0);
+      document.getElementById('fin-in').textContent = fmtMoney(entradas);
+      document.getElementById('fin-out').textContent = fmtMoney(saidas);
+      document.getElementById('fin-bal').textContent = fmtMoney(entradas - saidas);
+      document.getElementById('lista-financeiro').innerHTML = db.financeiro.length ? db.financeiro.map(f => `<div class="item"><div class="item-head"><strong>${escapeHtml(f.origem || 'Lançamento')}</strong><span class="pill ${f.tipo === 'saida' ? 'danger' : 'ok'} mono">${f.tipo === 'saida' ? '-' : '+'}${fmtMoney(f.valor)}</span></div><div class="muted">${escapeHtml(f.desc || '')} • <span class="mono">${escapeHtml(f.data || '')}</span> ${f.auto ? '• Auto' : '• Manual'}</div></div>`).join('') : '<div class="muted">Nenhum lançamento ainda.</div>';
+
+      document.getElementById('obs-count').textContent = String(db.observacoes.length);
+      document.getElementById('lista-obs').innerHTML = db.observacoes.length ? db.observacoes.map(n => `<div class="item"><div class="item-head"><strong>${escapeHtml(n.titulo)}</strong><span class="pill">${escapeHtml(n.cat)}</span></div><div>${escapeHtml(n.texto)}</div><div class="muted mono">${escapeHtml(n.data)}</div></div>`).join('') : '<div class="muted">Nenhuma observação salva.</div>';
+
       document.getElementById('lista-clientes').innerHTML = db.clientes.map(c => `<div class="item"><div class="item-head"><strong>${escapeHtml(c.nome)}</strong><span class="muted mono">${escapeHtml(c.fone || 'Sem fone')}</span></div><div class="muted">${escapeHtml(c.endereco || 'Sem endereço')}</div></div>`).join('');
-      document.getElementById('lista-orcamentos').innerHTML = db.orcamentos.map(o => { const total = (o.itens || []).reduce((s,i)=>s+i.val,0); return `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.equip || '')} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+escapeHtml(o.data) : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${escapeHtml(o.osId)}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}<button class="small" onclick="printOrcPDF('${o.id}')">PDF</button><button class="small" onclick="shareOrcWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOrcText('${o.id}')">Copiar</button></div></div>`; }).join('');
-      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.fone || '')} ${o.endereco ? '• '+escapeHtml(o.endereco) : ''} • ${escapeHtml(o.equip || '')} (${escapeHtml(o.tipo || 'Bancada')}) ${o.data ? '• '+escapeHtml(o.data)+(o.hora ? ' '+escapeHtml(o.hora) : '') : ''}</div><div class="muted"><strong>Serviço a ser feito:</strong> ${escapeHtml(o.servico || '—')}</div><div class="muted"><strong>Problema:</strong> ${escapeHtml(o.problema || '—')}</div><div class="muted"><strong>Possíveis soluções:</strong> ${escapeHtml(o.solucoes || '—')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button>${o.data ? `<button class="small" onclick="exportOStoPhoneCalendar('${o.id}')">Agenda celular</button>` : ''}<button class="small" onclick="printOSPDF('${o.id}')">PDF</button><button class="small" onclick="shareOSWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOSText('${o.id}')">Copiar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
+      document.getElementById('lista-orcamentos').innerHTML = db.orcamentos.map(o => { const total = (o.itens || []).reduce((s,i)=>s+i.val,0); return `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.equip || '')} • <span class="mono">${fmtMoney(total)}</span> ${o.data ? '• '+escapeHtml(o.data) : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${escapeHtml(o.osId)}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}<button class="small" onclick="printOrcPDF('${o.id}')">PDF</button><button class="small" onclick="shareOrcWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOrcText('${o.id}')">Copiar</button></div></div>`; }).join('');
+      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.fone || '')} ${o.endereco ? '• '+escapeHtml(o.endereco) : ''} • ${escapeHtml(o.equip || '')} (${escapeHtml(o.tipo || 'Bancada')}) • <span class="mono">${fmtMoney(o.valor || 0)}</span> ${o.data ? '• '+escapeHtml(o.data)+(o.hora ? ' '+escapeHtml(o.hora) : '') : ''}</div><div class="muted"><strong>Serviço a ser feito:</strong> ${escapeHtml(o.servico || '—')}</div><div class="muted"><strong>Problema:</strong> ${escapeHtml(o.problema || '—')}</div><div class="muted"><strong>Possíveis soluções:</strong> ${escapeHtml(o.solucoes || '—')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button>${o.data ? `<button class="small" onclick="exportOStoPhoneCalendar('${o.id}')">Agenda celular</button>` : ''}<button class="small" onclick="printOSPDF('${o.id}')">PDF</button><button class="small" onclick="shareOSWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOSText('${o.id}')">Copiar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
       document.getElementById('net-os-select').innerHTML = db.os.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.id)} — ${escapeHtml(o.cliente)}</option>`).join('');
       renderCalendar();
     }
-    function exportBackup() { const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.8-${todayStr()}.json`; a.click(); }
+
+    function exportBackup() { const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v3.0-${todayStr()}.json`; a.click(); }
     function importBackup(ev) { const file = ev.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { const parsed = normalizeDB(JSON.parse(reader.result)); saveDB(parsed); toast('Backup importado e sincronizado'); renderAll(); }; reader.readAsText(file); }
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
     window.addEventListener('online', () => connectCloudSync());
