@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0D10" />
   <link rel="manifest" href="./manifest.json" />
-  <title>SCR-Tech Informatica — App Local v2.7</title>
+  <title>SCR-Tech Informatica — App Local v2.8</title>
   <style>
     :root {
       --bg: #0B0D10;
@@ -21,7 +21,7 @@
       --warn: #F59E0B;
       --danger: #EF4444;
       --radius: 14px;
-      --sidebar-w: 220px;
+      --sidebar-w: 224px;
     }
     * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
     html, body { max-width: 100%; overflow-x: hidden; }
@@ -54,7 +54,6 @@
     .sync-badge.warn { color: var(--warn); border-color: rgba(245,158,11,.4); }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    /* LAYOUT LATERAL ESQUERDA */
     .shell {
       display: flex;
       min-height: calc(100vh - 64px);
@@ -129,12 +128,17 @@
       border-color: rgba(10, 132, 255, 0.45);
       background: linear-gradient(180deg, rgba(10, 132, 255, 0.08), var(--surface));
     }
+    .card.alert-card {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.07), var(--surface));
+    }
     .card-title {
       margin: 0 0 10px; font-size: 14px; color: var(--text);
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
     input, select, textarea {
       width: 100%; max-width: 100%;
@@ -172,8 +176,12 @@
     .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
     .muted { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
     .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .kpi { background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
-    .kpi .v { font-size: 15px; font-weight: 700; margin-top: 3px; overflow-wrap: anywhere; }
+    .kpi {
+      background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 11px;
+      cursor: pointer; text-align: left;
+    }
+    .kpi:hover { border-color: var(--accent); }
+    .kpi .v { font-size: 17px; font-weight: 700; margin-top: 3px; overflow-wrap: anywhere; }
     .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
     .cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; }
@@ -182,12 +190,15 @@
       background: var(--input); color: var(--text); padding: 6px;
       display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
     }
+    .cal-day.compact { min-height: 44px; padding: 5px; }
     .cal-day.muted-day { opacity: 0.35; }
     .cal-day.selected { border-color: var(--accent); background: var(--accent-soft); }
     .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
     .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }
     .dot.ok { background: var(--ok); }
     .dot.warn { background: var(--warn); }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
     .toast {
       position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
       max-width: calc(100vw - 28px);
@@ -207,7 +218,7 @@
     #print-area { display: none; }
 
     @media (max-width: 390px) {
-      .grid2, .grid3 { grid-template-columns: 1fr; }
+      .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
       .cal-day { min-height: 46px; padding: 4px; }
     }
     @media (min-width: 860px) {
@@ -216,6 +227,7 @@
       main { margin-left: var(--sidebar-w); }
       .view-grid.two-col { grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1fr); }
       .cal-day { min-height: 84px; padding: 8px; }
+      .cal-day.compact { min-height: 60px; padding: 6px; }
     }
 
     @media print {
@@ -252,7 +264,7 @@
       <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
       <div class="brand">
         <strong>SCR-Tech Informatica</strong>
-        <span>SYNC AUTO • v2.7</span>
+        <span>SYNC AUTO • v2.8</span>
       </div>
     </div>
     <div class="row-actions">
@@ -268,26 +280,79 @@
   <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
 
   <div class="shell">
-    <!-- MENU LATERAL ESQUERDO (extensível para futuras abas) -->
     <aside id="sidebar" class="sidebar">
-      <button class="nav-btn active" data-tab="orcamentos" onclick="switchTab('orcamentos')"><span>Orçamentos</span></button>
+      <button class="nav-btn active" data-tab="inicio" onclick="switchTab('inicio')"><span>Início</span></button>
+      <button class="nav-btn" data-tab="orcamentos" onclick="switchTab('orcamentos')"><span>Orçamentos</span></button>
       <button class="nav-btn" data-tab="os" onclick="switchTab('os')"><span>Ordens de Serviço</span></button>
       <button class="nav-btn" data-tab="agenda" onclick="switchTab('agenda')"><span>Calendário</span></button>
       <button class="nav-btn" data-tab="redes" onclick="switchTab('redes')"><span>Redes</span></button>
-      <!-- Exemplo futuro: <button class="nav-btn" data-tab="financeiro" onclick="switchTab('financeiro')"><span>Financeiro</span></button> -->
       <div class="sidebar-foot">Navegação lateral pronta para novos módulos.</div>
     </aside>
 
     <main>
-      <section id="today-summary-card" class="card highlight">
-        <h3 class="card-title">
-          <span>Hoje e Próximas 24h</span>
-          <span class="pill mono" id="today-summary-count">0 compromissos</span>
-        </h3>
-        <div id="today-summary-list" class="list"></div>
+      <!-- 0. INÍCIO (DASHBOARD ESSENCIAL) -->
+      <section id="view-inicio" class="view-grid">
+        <div class="card highlight">
+          <h3 class="card-title">
+            <span>Resumo por Categoria</span>
+            <span class="pill mono" id="home-updated-label">Hoje</span>
+          </h3>
+          <div class="grid4" id="home-category-kpis"></div>
+        </div>
+
+        <div class="view-grid two-col">
+          <div class="card">
+            <div class="cal-head">
+              <button class="small" onclick="shiftMonth(-1)">◀</button>
+              <strong id="home-cal-month" class="mono">Mês</strong>
+              <div class="row-actions">
+                <button class="small ghost" onclick="goToday()">Hoje</button>
+                <button class="small" onclick="shiftMonth(1)">▶</button>
+              </div>
+            </div>
+            <div class="legend">
+              <span><i class="dot"></i> OS</span>
+              <span><i class="dot ok"></i> Orçamento</span>
+              <span><i class="dot warn"></i> Lembrete</span>
+            </div>
+            <div class="cal-grid" id="home-cal-dow"></div>
+            <div class="cal-grid" id="home-cal-days"></div>
+            <div style="margin-top:10px;">
+              <div class="muted mono" style="margin-bottom:6px;">Dia selecionado: <strong id="home-cal-selected">—</strong></div>
+              <div id="home-cal-items" class="list"></div>
+            </div>
+          </div>
+
+          <div class="list">
+            <div class="card">
+              <h3 class="card-title">
+                <span>Futuros Serviços (Lembretes)</span>
+                <span class="pill mono" id="home-future-count">0</span>
+              </h3>
+              <div id="home-future-list" class="list"></div>
+            </div>
+
+            <div class="card alert-card">
+              <h3 class="card-title">
+                <span>Serviços Esquecidos / Pendentes</span>
+                <span class="pill warn mono" id="home-forgotten-count">0</span>
+              </h3>
+              <div id="home-forgotten-list" class="list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">
+            <span>Todos os Tipos de Serviços</span>
+            <span class="muted">Bancada • Visita Técnica • Instalação • Remoto</span>
+          </h3>
+          <div class="grid4" id="home-types-grid"></div>
+        </div>
       </section>
 
-      <section id="view-orcamentos" class="view-grid two-col">
+      <!-- 1. ORÇAMENTOS + CLIENTES -->
+      <section id="view-orcamentos" class="view-grid two-col hidden">
         <div class="card">
           <h3 class="card-title">Novo Orçamento <span class="pill" id="orc-num">ORC-001</span></h3>
           <div class="grid2">
@@ -331,6 +396,7 @@
         </div>
       </section>
 
+      <!-- 2. ORDENS DE SERVIÇO -->
       <section id="view-os" class="view-grid two-col hidden">
         <div class="card">
           <h3 class="card-title">Nova / Editar Ordem de Serviço <span class="pill" id="os-num">OS-001</span></h3>
@@ -381,6 +447,7 @@
         </div>
       </section>
 
+      <!-- 3. CALENDÁRIO COMPLETO -->
       <section id="view-agenda" class="view-grid two-col hidden">
         <div class="card">
           <div class="cal-head">
@@ -411,13 +478,14 @@
         </div>
       </section>
 
+      <!-- 4. REDES -->
       <section id="view-redes" class="view-grid two-col hidden">
         <div class="card">
           <h3 class="card-title">Diagnóstico de Rede</h3>
           <div class="grid3">
-            <div class="kpi"><div class="muted">IP Público</div><div class="v mono" id="net-ip-pub">...</div></div>
-            <div class="kpi"><div class="muted">Gateway (ref.)</div><div class="v mono" id="net-gw-view">192.168.1.1</div></div>
-            <div class="kpi"><div class="muted">Latência Média</div><div class="v mono" id="net-ping-avg">—</div></div>
+            <div class="kpi" onclick="return"><div class="muted">IP Público</div><div class="v mono" id="net-ip-pub">...</div></div>
+            <div class="kpi" onclick="return"><div class="muted">Gateway (ref.)</div><div class="v mono" id="net-gw-view">192.168.1.1</div></div>
+            <div class="kpi" onclick="return"><div class="muted">Latência Média</div><div class="v mono" id="net-ping-avg">—</div></div>
           </div>
           <div class="grid2" style="margin-top:10px;">
             <label>Gateway manual <input id="net-gw" value="192.168.1.1" onchange="updateNetView()" /></label>
@@ -446,12 +514,8 @@
     <div class="modal-box">
       <h3 class="card-title" style="margin:0;">Sincronização Automática (Firebase)</h3>
       <div class="muted">Cole a URL do Realtime Database (com ou sem barra no final) e uma chave isolada.</div>
-      <label>Database URL
-        <input id="sync-url" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" />
-      </label>
-      <label>Chave / Workspace (sem . # $ [ ])
-        <input id="sync-key" placeholder="Ex.: scrtech-privado-9f3a" />
-      </label>
+      <label>Database URL <input id="sync-url" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" /></label>
+      <label>Chave / Workspace (sem . # $ [ ]) <input id="sync-key" placeholder="Ex.: scrtech-privado-9f3a" /></label>
       <label>
         <span style="display:flex; gap:8px; align-items:center;">
           <input id="sync-enabled" type="checkbox" style="width:auto;" />
@@ -493,6 +557,9 @@
   <script>
     const STORAGE_KEY = 'scrtech_local_v2';
     const SYNC_CFG_KEY = 'scrtech_sync_cfg_v1';
+    const TABS = ['inicio', 'orcamentos', 'os', 'agenda', 'redes'];
+    const SERVICE_TYPES = ['Bancada', 'Visita Técnica', 'Instalação', 'Remoto'];
+    const ACTIVE_OS_STATUSES = ['Aberta', 'Em andamento', 'Em espera', 'Pausada'];
     let draftItens = [];
     let lastNetReport = null;
     let dbRef = null;
@@ -506,7 +573,6 @@
       document.getElementById('sidebar').classList.remove('open');
       document.getElementById('sidebar-backdrop').classList.remove('open');
     }
-
     function localISODate(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
@@ -520,7 +586,6 @@
       nome: 'SCR-Tech Informatica', doc: '', fone: '', endereco: '',
       obs: 'Garantia conforme condições combinadas. Orçamentos sujeitos à validação técnica.'
     });
-
     const defaultDB = () => ({
       updatedAt: 0,
       empresa: defaultEmpresa(),
@@ -529,7 +594,6 @@
       os: [{ id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Em andamento', data: todayStr(), hora: '14:00', servico: 'Limpeza interna e troca de pasta térmica', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }],
       lembretes: []
     });
-
     function normalizeDB(raw) {
       const base = defaultDB();
       if (!raw || typeof raw !== 'object') return base;
@@ -542,176 +606,166 @@
         lembretes: Array.isArray(raw.lembretes) ? raw.lembretes : []
       };
     }
-    function loadDB() {
-      try { return normalizeDB(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
-      catch { return defaultDB(); }
-    }
+    function loadDB() { try { return normalizeDB(JSON.parse(localStorage.getItem(STORAGE_KEY))); } catch { return defaultDB(); } }
     function setSyncBadge(text, cls = '') {
-      const el = document.getElementById('sync-status');
-      el.textContent = text;
-      el.className = `sync-badge ${cls}`.trim();
-      const det = document.getElementById('sync-detail');
-      if (det) det.textContent = `Status: ${text}`;
+      const el = document.getElementById('sync-status'); el.textContent = text; el.className = `sync-badge ${cls}`.trim();
+      const det = document.getElementById('sync-detail'); if (det) det.textContent = `Status: ${text}`;
     }
     function saveDB(db, { skipCloud = false } = {}) {
       const normalized = normalizeDB({ ...db, updatedAt: skipCloud ? (db.updatedAt || Date.now()) : Date.now() });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
       if (!skipCloud && !applyingRemote && dbRef) {
         setSyncBadge('Sincronizando...', 'warn');
-        dbRef.set(normalized)
-          .then(() => setSyncBadge('Sincronizado', 'ok'))
-          .catch((err) => setSyncBadge(`Erro: ${err?.code || 'sync'}`, 'warn'));
+        dbRef.set(normalized).then(() => setSyncBadge('Sincronizado', 'ok')).catch((err) => setSyncBadge(`Erro: ${err?.code || 'sync'}`, 'warn'));
       }
     }
-    function loadSyncCfg() {
-      try { return JSON.parse(localStorage.getItem(SYNC_CFG_KEY)) || { url: '', key: 'scrtech-default', enabled: false }; }
-      catch { return { url: '', key: 'scrtech-default', enabled: false }; }
-    }
-    function cleanDatabaseURL(rawUrl) {
-      let u = String(rawUrl || '').trim();
-      if (!u) return '';
-      const idx = u.indexOf('/scrtech_sync');
-      if (idx !== -1) u = u.slice(0, idx);
-      return u.replace(/\/+$/, '');
-    }
-    function openSyncModal() {
-      const cfg = loadSyncCfg();
-      document.getElementById('sync-url').value = cfg.url || '';
-      document.getElementById('sync-key').value = cfg.key || 'scrtech-default';
-      document.getElementById('sync-enabled').checked = !!cfg.enabled;
-      document.getElementById('sync-modal').classList.add('open');
-    }
+    function loadSyncCfg() { try { return JSON.parse(localStorage.getItem(SYNC_CFG_KEY)) || { url: '', key: 'scrtech-default', enabled: false }; } catch { return { url: '', key: 'scrtech-default', enabled: false }; } }
+    function cleanDatabaseURL(rawUrl) { let u = String(rawUrl || '').trim(); if (!u) return ''; const idx = u.indexOf('/scrtech_sync'); if (idx !== -1) u = u.slice(0, idx); return u.replace(/\/+$/, ''); }
+    function openSyncModal() { const cfg = loadSyncCfg(); document.getElementById('sync-url').value = cfg.url || ''; document.getElementById('sync-key').value = cfg.key || 'scrtech-default'; document.getElementById('sync-enabled').checked = !!cfg.enabled; document.getElementById('sync-modal').classList.add('open'); }
     function closeSyncModal() { document.getElementById('sync-modal').classList.remove('open'); }
     function saveSyncConfigAndConnect() {
-      const url = cleanDatabaseURL(document.getElementById('sync-url').value);
-      const key = (document.getElementById('sync-key').value.trim() || 'scrtech-default').replace(/[.#$[\]]/g, '_');
-      const enabled = document.getElementById('sync-enabled').checked;
+      const url = cleanDatabaseURL(document.getElementById('sync-url').value), key = (document.getElementById('sync-key').value.trim() || 'scrtech-default').replace(/[.#$[\]]/g, '_'), enabled = document.getElementById('sync-enabled').checked;
       if (enabled && !/^https:\/\/.+/i.test(url)) return toast('Informe uma Database URL válida (https://...)');
-      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ url, key, enabled }));
-      closeSyncModal(); connectCloudSync(); toast('Configuração de sync salva');
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ url, key, enabled })); closeSyncModal(); connectCloudSync(); toast('Configuração de sync salva');
     }
-    function pushLocalToCloudNow() {
-      const local = loadDB(); if (!dbRef) return toast('Ative e salve o Firebase primeiro');
-      saveDB(local, { skipCloud: false }); toast('Enviando dados locais...');
-    }
+    function pushLocalToCloudNow() { const local = loadDB(); if (!dbRef) return toast('Ative e salve o Firebase primeiro'); saveDB(local, { skipCloud: false }); toast('Enviando dados locais...'); }
     function connectCloudSync() {
       if (dbRef) { try { dbRef.off(); } catch {} dbRef = null; }
       const cfg = loadSyncCfg(), url = cleanDatabaseURL(cfg.url);
       if (!cfg.enabled || !url) { setSyncBadge('Local', ''); return; }
       if (typeof firebase === 'undefined') { setSyncBadge('SDK offline', 'warn'); return; }
       try {
-        const appName = 'scrtech-sync-app';
-        const existing = firebase.apps.find(a => a.name === appName);
-        const app = existing
-          ? (existing.options.databaseURL === url ? existing : (existing.delete(), firebase.initializeApp({ databaseURL: url }, appName)))
-          : firebase.initializeApp({ databaseURL: url }, appName);
-        dbRef = app.database().ref(`scrtech_sync/${cfg.key || 'scrtech-default'}`);
-        setSyncBadge('Conectando...', 'warn');
+        const appName = 'scrtech-sync-app', existing = firebase.apps.find(a => a.name === appName);
+        const app = existing ? (existing.options.databaseURL === url ? existing : (existing.delete(), firebase.initializeApp({ databaseURL: url }, appName))) : firebase.initializeApp({ databaseURL: url }, appName);
+        dbRef = app.database().ref(`scrtech_sync/${cfg.key || 'scrtech-default'}`); setSyncBadge('Conectando...', 'warn');
         dbRef.on('value', (snap) => {
           const remoteRaw = snap.val(), local = loadDB();
           if (!remoteRaw) { dbRef.set(local).then(() => setSyncBadge('Sincronizado', 'ok')).catch((err) => setSyncBadge(`Erro: ${err?.code || 'permissao'}`, 'warn')); return; }
           const remote = normalizeDB(remoteRaw);
-          if (remote.updatedAt > local.updatedAt) {
-            applyingRemote = true; localStorage.setItem(STORAGE_KEY, JSON.stringify(remote)); renderAll(); applyingRemote = false; setSyncBadge('Sincronizado', 'ok');
-          } else if (local.updatedAt > remote.updatedAt) {
-            dbRef.set(local).then(() => setSyncBadge('Sincronizado', 'ok')).catch((err) => setSyncBadge(`Erro: ${err?.code || 'permissao'}`, 'warn'));
-          } else { setSyncBadge('Sincronizado', 'ok'); }
+          if (remote.updatedAt > local.updatedAt) { applyingRemote = true; localStorage.setItem(STORAGE_KEY, JSON.stringify(remote)); renderAll(); applyingRemote = false; setSyncBadge('Sincronizado', 'ok'); }
+          else if (local.updatedAt > remote.updatedAt) { dbRef.set(local).then(() => setSyncBadge('Sincronizado', 'ok')).catch((err) => setSyncBadge(`Erro: ${err?.code || 'permissao'}`, 'warn')); }
+          else { setSyncBadge('Sincronizado', 'ok'); }
         }, (err) => setSyncBadge(`Erro: ${err?.code || 'rede'}`, 'warn'));
       } catch { setSyncBadge('URL inválida', 'warn'); }
     }
 
-    function toast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg; el.style.display = 'block';
-      clearTimeout(window._t); window._t = setTimeout(() => el.style.display = 'none', 2400);
-    }
-    function openEmpresaModal() {
-      const emp = loadDB().empresa;
-      document.getElementById('emp-nome').value = emp.nome || ''; document.getElementById('emp-doc').value = emp.doc || '';
-      document.getElementById('emp-fone').value = emp.fone || ''; document.getElementById('emp-end').value = emp.endereco || '';
-      document.getElementById('emp-obs').value = emp.obs || ''; document.getElementById('empresa-modal').classList.add('open');
-    }
+    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(window._t); window._t = setTimeout(() => el.style.display = 'none', 2400); }
+    function openEmpresaModal() { const emp = loadDB().empresa; document.getElementById('emp-nome').value = emp.nome || ''; document.getElementById('emp-doc').value = emp.doc || ''; document.getElementById('emp-fone').value = emp.fone || ''; document.getElementById('emp-end').value = emp.endereco || ''; document.getElementById('emp-obs').value = emp.obs || ''; document.getElementById('empresa-modal').classList.add('open'); }
     function closeEmpresaModal() { document.getElementById('empresa-modal').classList.remove('open'); }
-    function saveEmpresa() {
-      const db = loadDB();
-      db.empresa = { nome: document.getElementById('emp-nome').value.trim() || 'SCR-Tech Informatica', doc: document.getElementById('emp-doc').value.trim(), fone: document.getElementById('emp-fone').value.trim(), endereco: document.getElementById('emp-end').value.trim(), obs: document.getElementById('emp-obs').value.trim() };
-      saveDB(db); closeEmpresaModal(); toast('Dados da empresa salvos');
-    }
+    function saveEmpresa() { const db = loadDB(); db.empresa = { nome: document.getElementById('emp-nome').value.trim() || 'SCR-Tech Informatica', doc: document.getElementById('emp-doc').value.trim(), fone: document.getElementById('emp-fone').value.trim(), endereco: document.getElementById('emp-end').value.trim(), obs: document.getElementById('emp-obs').value.trim() }; saveDB(db); closeEmpresaModal(); toast('Dados da empresa salvos'); }
     function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
     function pad2(n) { return String(n).padStart(2, '0'); }
     function escapeICS(text) { return String(text || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
     function toICSLocalDate(dateStr) { const [y, m, d] = String(dateStr || '').split('-'); return `${y}${m}${d}`; }
     function toICSLocalDateTime(dateStr, timeStr, addMinutes = 0) {
-      const [y, m, d] = String(dateStr || '').split('-').map(Number);
-      const [hh, mm] = String(timeStr || '09:00').split(':').map(Number);
-      const dt = new Date(y, (m || 1) - 1, d || 1, hh || 9, mm || 0, 0);
-      dt.setMinutes(dt.getMinutes() + addMinutes);
+      const [y, m, d] = String(dateStr || '').split('-').map(Number); const [hh, mm] = String(timeStr || '09:00').split(':').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1, hh || 9, mm || 0, 0); dt.setMinutes(dt.getMinutes() + addMinutes);
       return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
     }
     function buildOSICS(os, empNome = 'SCR-Tech Informatica') {
-      const uid = `${os.id}-${Date.now()}@scrtech.local`;
-      const nowStamp = toICSLocalDateTime(todayStr(), new Date().toTimeString().slice(0, 5));
+      const uid = `${os.id}-${Date.now()}@scrtech.local`, nowStamp = toICSLocalDateTime(todayStr(), new Date().toTimeString().slice(0, 5));
       const summary = `[${os.id}] ${os.cliente || 'Cliente'}${os.equip ? ' - ' + os.equip : ''}`;
       const desc = [`Empresa: ${empNome}`, `Tipo: ${os.tipo || 'Bancada'}`, `Status: ${os.status || 'Aberta'}`, os.fone ? `WhatsApp: ${os.fone}` : '', os.servico ? `Servico a ser feito: ${os.servico}` : '', os.problema ? `Problema: ${os.problema}` : '', os.solucoes ? `Possiveis solucoes: ${os.solucoes}` : ''].filter(Boolean).join('\n');
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${escapeICS(empNome)}//OS//PT`, 'BEGIN:VEVENT', `UID:${escapeICS(uid)}`, `DTSTAMP:${nowStamp}`, `SUMMARY:${escapeICS(summary)}`, `DESCRIPTION:${escapeICS(desc)}`];
       if (os.endereco) lines.push(`LOCATION:${escapeICS(os.endereco)}`);
-      if (os.data) {
-        if (os.hora) { lines.push(`DTSTART:${toICSLocalDateTime(os.data, os.hora, 0)}`, `DTEND:${toICSLocalDateTime(os.data, os.hora, 60)}`); }
-        else { const start = toICSLocalDate(os.data); const next = toICSLocalDateTime(os.data, '00:00', 24 * 60).slice(0, 8); lines.push(`DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${next}`); }
-      }
+      if (os.data) { if (os.hora) { lines.push(`DTSTART:${toICSLocalDateTime(os.data, os.hora, 0)}`, `DTEND:${toICSLocalDateTime(os.data, os.hora, 60)}`); } else { const start = toICSLocalDate(os.data); const next = toICSLocalDateTime(os.data, '00:00', 24 * 60).slice(0, 8); lines.push(`DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${next}`); } }
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Lembrete de servico SCR-Tech', 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
       return lines.join('\r\n');
     }
     function exportOStoPhoneCalendar(osId) {
       const db = loadDB(), os = db.os.find(x => x.id === osId); if (!os) return toast('OS não encontrada'); if (!os.data) return toast('Defina uma data de agendamento na OS primeiro');
       const blob = new Blob([buildOSICS(os, db.empresa?.nome || 'SCR-Tech Informatica')], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${os.id}.ics`;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${os.id}.ics`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
       toast('Evento .ics gerado — abra no calendário do celular');
     }
 
-    function renderTodaySummary() {
-      const db = loadDB(), hoje = localISODate(0), amanha = localISODate(1), activeStatuses = ['Aberta', 'Em andamento', 'Em espera', 'Pausada'];
-      const osUpcoming = db.os.filter(o => (o.data === hoje || o.data === amanha) && activeStatuses.includes(o.status)).map(o => ({ when: o.data === hoje ? `Hoje${o.hora ? ' às ' + o.hora : ''}` : `Amanhã${o.hora ? ' às ' + o.hora : ''}`, sortKey: `${o.data}_${o.hora || '99:99'}`, title: `[${o.id}] ${o.cliente} — ${o.equip || o.tipo}`, sub: o.servico || o.problema || o.endereco || o.status, status: o.status, osId: o.id }));
-      const lemUpcoming = db.lembretes.filter(l => l.data === hoje || l.data === amanha).map(l => ({ when: l.data === hoje ? 'Hoje • Lembrete' : 'Amanhã • Lembrete', sortKey: `${l.data}_99:99`, title: l.txt, sub: '', status: 'Nota', osId: null }));
-      const list = [...osUpcoming, ...lemUpcoming].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-      document.getElementById('today-summary-count').textContent = `${list.length} ${list.length === 1 ? 'compromisso' : 'compromissos'}`;
-      document.getElementById('today-summary-list').innerHTML = list.length ? list.map(item => `<div class="item"><div class="item-head"><strong class="mono">${escapeHtml(item.when)}</strong><span class="${statusPillClass(item.status)}">${escapeHtml(item.status)}</span></div><div>${escapeHtml(item.title)}</div>${item.sub ? `<div class="muted">${escapeHtml(item.sub)}</div>` : ''}${item.osId ? `<div class="row-actions"><button class="small" onclick="editOS('${item.osId}')">Abrir OS</button><button class="small" onclick="exportOStoPhoneCalendar('${item.osId}')">Agenda celular</button></div>` : ''}</div>`).join('') : '<div class="muted">Nenhuma OS aberta ou lembrete agendado para hoje e amanhã.</div>';
+    function renderHome() {
+      const db = loadDB(), hoje = localISODate(0);
+      document.getElementById('home-updated-label').textContent = `Hoje: ${hoje}`;
+
+      const osAtivas = db.os.filter(o => ACTIVE_OS_STATUSES.includes(o.status)).length;
+      const orcTotal = db.orcamentos.reduce((s, o) => s + (o.itens || []).reduce((a, i) => a + Number(i.val || 0), 0), 0);
+      const lemFuturos = db.lembretes.filter(l => l.data >= hoje).length;
+
+      document.getElementById('home-category-kpis').innerHTML = [
+        { label: 'Ordens de Serviço', val: `${osAtivas} ativas`, sub: `${db.os.length} no total`, tab: 'os' },
+        { label: 'Orçamentos', val: `${db.orcamentos.length} sal.`, sub: `R$ ${orcTotal.toFixed(2)}`, tab: 'orcamentos' },
+        { label: 'Clientes', val: `${db.clientes.length} cad.`, sub: 'Base rápida', tab: 'orcamentos' },
+        { label: 'Lembretes', val: `${lemFuturos} ativos`, sub: `${db.lembretes.length} no total`, tab: 'agenda' }
+      ].map(k => `<button class="kpi" onclick="switchTab('${k.tab}')"><div class="muted">${escapeHtml(k.label)}</div><div class="v mono">${escapeHtml(k.val)}</div><div class="muted">${escapeHtml(k.sub)}</div></button>`).join('');
+
+      // Calendário compacto com sinalizações
+      document.getElementById('home-cal-dow').innerHTML = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+      const year = calCursor.getFullYear(), month = calCursor.getMonth();
+      document.getElementById('home-cal-month').textContent = calCursor.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
+      const firstDow = new Date(year, month, 1).getDay(), daysInMonth = new Date(year, month + 1, 0).getDate(), prevDays = new Date(year, month, 0).getDate(), cells = [];
+      for (let i = firstDow - 1; i >= 0; i--) cells.push({ day: prevDays - i, muted: true, iso: '' });
+      for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, muted: false, iso: `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}` });
+      while (cells.length % 7 !== 0) cells.push({ day: cells.length - daysInMonth - firstDow + 1, muted: true, iso: '' });
+      document.getElementById('home-cal-days').innerHTML = cells.map(c => {
+        if (c.muted) return `<div class="cal-day compact muted-day"><span class="mono">${c.day}</span></div>`;
+        const dots = [
+          ...Array(Math.min(db.os.filter(o => o.data === c.iso).length, 2)).fill('<span class="dot"></span>'),
+          ...Array(Math.min(db.orcamentos.filter(o => o.data === c.iso).length, 1)).fill('<span class="dot ok"></span>'),
+          ...Array(Math.min(db.lembretes.filter(l => l.data === c.iso).length, 1)).fill('<span class="dot warn"></span>')
+        ].join('');
+        return `<button class="cal-day compact ${c.iso === selectedDate ? 'selected' : ''}" onclick="selectedDate='${c.iso}';renderHome()"><span class="mono">${c.day}</span><span class="cal-dots">${dots}</span></button>`;
+      }).join('');
+      document.getElementById('home-cal-selected').textContent = selectedDate;
+
+      const dayItems = [
+        ...db.os.filter(o => o.data === selectedDate).map(o => ({ txt: `[${o.id}] ${o.cliente} (${o.tipo || 'Bancada'}) ${o.hora ? '• '+o.hora : ''}`, st: o.status, osId: o.id })),
+        ...db.orcamentos.filter(o => o.data === selectedDate).map(o => ({ txt: `[${o.id}] Orçamento — ${o.cliente}`, st: o.status, osId: null })),
+        ...db.lembretes.filter(l => l.data === selectedDate).map(l => ({ txt: `Lembrete: ${l.txt}`, st: 'Nota', osId: null }))
+      ];
+      document.getElementById('home-cal-items').innerHTML = dayItems.length
+        ? dayItems.map(it => `<div class="item"><div class="item-head"><strong>${escapeHtml(it.txt)}</strong><span class="${statusPillClass(it.st)}">${escapeHtml(it.st)}</span></div>${it.osId ? `<div class="row-actions"><button class="small" onclick="editOS('${it.osId}')">Abrir OS</button><button class="small" onclick="exportOStoPhoneCalendar('${it.osId}')">Agenda celular</button></div>` : ''}</div>`).join('')
+        : '<div class="muted">Sem serviços ou lembretes neste dia.</div>';
+
+      // Futuros serviços (lembranças)
+      const futureOS = db.os
+        .filter(o => ACTIVE_OS_STATUSES.includes(o.status) && o.data && o.data > hoje)
+        .map(o => ({ sort: `${o.data}_${o.hora || '99:99'}`, when: `${o.data}${o.hora ? ' ' + o.hora : ''}`, title: `[${o.id}] ${o.cliente} — ${o.tipo || 'Bancada'}`, sub: o.servico || o.equip || '', osId: o.id }));
+      const futureLem = db.lembretes
+        .filter(l => l.data && l.data > hoje)
+        .map(l => ({ sort: `${l.data}_99:99`, when: `${l.data} • Lembrete`, title: l.txt, sub: '', osId: null }));
+      const futureAll = [...futureOS, ...futureLem].sort((a, b) => a.sort.localeCompare(b.sort));
+      document.getElementById('home-future-count').textContent = String(futureAll.length);
+      document.getElementById('home-future-list').innerHTML = futureAll.length
+        ? futureAll.slice(0, 6).map(f => `<div class="item"><div class="item-head"><strong class="mono">${escapeHtml(f.when)}</strong>${f.osId ? `<button class="small" onclick="exportOStoPhoneCalendar('${f.osId}')">Agenda celular</button>` : ''}</div><div>${escapeHtml(f.title)}</div>${f.sub ? `<div class="muted">${escapeHtml(f.sub)}</div>` : ''}</div>`).join('')
+        : '<div class="muted">Nenhum serviço futuro agendado.</div>';
+
+      // Serviços esquecidos (ativos atrasados ou sem data)
+      const forgotten = db.os
+        .filter(o => ACTIVE_OS_STATUSES.includes(o.status) && (!o.data || o.data < hoje))
+        .map(o => ({ ...o, reason: !o.data ? 'Sem data definida' : `Atrasada desde ${o.data}` }));
+      document.getElementById('home-forgotten-count').textContent = String(forgotten.length);
+      document.getElementById('home-forgotten-list').innerHTML = forgotten.length
+        ? forgotten.slice(0, 6).map(o => `<div class="item"><div class="item-head"><strong>[${escapeHtml(o.id)}] ${escapeHtml(o.cliente)}</strong><span class="pill warn">${escapeHtml(o.reason)}</span></div><div class="muted">${escapeHtml(o.tipo || 'Bancada')} • ${escapeHtml(o.servico || o.problema || o.equip || '')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Revisar OS</button></div></div>`).join('')
+        : '<div class="muted">Nenhuma OS esquecida ou atrasada.</div>';
+
+      // Todos os tipos de serviços
+      document.getElementById('home-types-grid').innerHTML = SERVICE_TYPES.map(type => {
+        const list = db.os.filter(o => (o.tipo || 'Bancada') === type);
+        const active = list.filter(o => ACTIVE_OS_STATUSES.includes(o.status)).length;
+        return `<button class="kpi" onclick="switchTab('os')"><div class="muted">${escapeHtml(type)}</div><div class="v mono">${active} ativas</div><div class="muted">${list.length} no total</div></button>`;
+      }).join('');
     }
 
-    function renderEmpresaHeaderPDF(emp, tituloDoc, codigo, dataRef) {
-      return `<div class="pdf-header"><div class="pdf-company"><h1>${escapeHtml(emp.nome)}</h1><p>${[emp.doc ? 'CNPJ/CPF: ' + emp.doc : '', emp.fone ? 'Tel/WhatsApp: ' + emp.fone : ''].filter(Boolean).map(escapeHtml).join(' • ')}</p>${emp.endereco ? `<p>${escapeHtml(emp.endereco)}</p>` : ''}</div><div class="pdf-meta"><div><strong>${escapeHtml(tituloDoc)}</strong></div><div>Código: <strong>${escapeHtml(codigo)}</strong></div><div>Emissão: ${escapeHtml(dataRef || new Date().toLocaleDateString('pt-BR'))}</div></div></div>`;
-    }
-    function printOrcPDF(orcId) {
-      const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return;
-      const itens = orc.itens || [], total = itens.reduce((s, i) => s + Number(i.val || 0), 0);
-      const rows = itens.length ? itens.map(i => `<tr><td>${escapeHtml(i.desc)}</td><td style="text-align:right;">R$ ${Number(i.val || 0).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="2">Itens a confirmar</td></tr>`;
-      document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORÇAMENTO', orc.id, orc.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(orc.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(orc.fone || '-')} | <strong>Status:</strong> ${escapeHtml(orc.status || 'Aberto')}<br/>${orc.endereco ? `<strong>Endereço:</strong> ${escapeHtml(orc.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(orc.equip || '-')}</div><table class="pdf-table"><thead><tr><th>Serviço / Peça</th><th style="text-align:right;width:130px;">Valor</th></tr></thead><tbody>${rows}</tbody></table><div class="pdf-total">Total: R$ ${total.toFixed(2)}</div><div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`;
-      document.title = `${orc.id} - ${orc.cliente}`; window.print();
-    }
-    function printOSPDF(osId) {
-      const db = loadDB(), os = db.os.find(o => o.id === osId); if (!os) return;
-      const net = (os.redes && os.redes[0]) ? os.redes[0] : null;
-      document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORDEM DE SERVIÇO', os.id, os.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(os.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(os.fone || '-')} | <strong>Status:</strong> ${escapeHtml(os.status || 'Aberta')}<br/>${os.endereco ? `<strong>Endereço:</strong> ${escapeHtml(os.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(os.equip || '-')} (${escapeHtml(os.tipo || 'Bancada')})${os.hora ? ` | <strong>Hora:</strong> ${escapeHtml(os.hora)}` : ''}</div><div class="pdf-box"><strong>Serviço a ser feito:</strong><br/>${escapeHtml(os.servico || '—')}</div><div class="pdf-box"><strong>Problema relatado:</strong><br/>${escapeHtml(os.problema || '—')}</div><div class="pdf-box"><strong>Possíveis soluções / Laudo:</strong><br/>${escapeHtml(os.solucoes || '—')}</div>${net ? `<div class="pdf-box"><strong>Último diagnóstico de rede (${escapeHtml(net.dataHora)}):</strong> Média ${escapeHtml(net.mediaMs ?? 'falha')} ms | Gateway ${escapeHtml(net.gateway || '-')}${net.obs ? ' | Obs: ' + escapeHtml(net.obs) : ''}</div>` : ''}<div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`;
-      document.title = `${os.id} - ${os.cliente}`; window.print();
-    }
+    function renderEmpresaHeaderPDF(emp, tituloDoc, codigo, dataRef) { return `<div class="pdf-header"><div class="pdf-company"><h1>${escapeHtml(emp.nome)}</h1><p>${[emp.doc ? 'CNPJ/CPF: ' + emp.doc : '', emp.fone ? 'Tel/WhatsApp: ' + emp.fone : ''].filter(Boolean).map(escapeHtml).join(' • ')}</p>${emp.endereco ? `<p>${escapeHtml(emp.endereco)}</p>` : ''}</div><div class="pdf-meta"><div><strong>${escapeHtml(tituloDoc)}</strong></div><div>Código: <strong>${escapeHtml(codigo)}</strong></div><div>Emissão: ${escapeHtml(dataRef || new Date().toLocaleDateString('pt-BR'))}</div></div></div>`; }
+    function printOrcPDF(orcId) { const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return; const itens = orc.itens || [], total = itens.reduce((s, i) => s + Number(i.val || 0), 0); const rows = itens.length ? itens.map(i => `<tr><td>${escapeHtml(i.desc)}</td><td style="text-align:right;">R$ ${Number(i.val || 0).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="2">Itens a confirmar</td></tr>`; document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORÇAMENTO', orc.id, orc.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(orc.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(orc.fone || '-')} | <strong>Status:</strong> ${escapeHtml(orc.status || 'Aberto')}<br/>${orc.endereco ? `<strong>Endereço:</strong> ${escapeHtml(orc.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(orc.equip || '-')}</div><table class="pdf-table"><thead><tr><th>Serviço / Peça</th><th style="text-align:right;width:130px;">Valor</th></tr></thead><tbody>${rows}</tbody></table><div class="pdf-total">Total: R$ ${total.toFixed(2)}</div><div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`; document.title = `${orc.id} - ${orc.cliente}`; window.print(); }
+    function printOSPDF(osId) { const db = loadDB(), os = db.os.find(o => o.id === osId); if (!os) return; const net = (os.redes && os.redes[0]) ? os.redes[0] : null; document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORDEM DE SERVIÇO', os.id, os.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(os.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(os.fone || '-')} | <strong>Status:</strong> ${escapeHtml(os.status || 'Aberta')}<br/>${os.endereco ? `<strong>Endereço:</strong> ${escapeHtml(os.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(os.equip || '-')} (${escapeHtml(os.tipo || 'Bancada')})${os.hora ? ` | <strong>Hora:</strong> ${escapeHtml(os.hora)}` : ''}</div><div class="pdf-box"><strong>Serviço a ser feito:</strong><br/>${escapeHtml(os.servico || '—')}</div><div class="pdf-box"><strong>Problema relatado:</strong><br/>${escapeHtml(os.problema || '—')}</div><div class="pdf-box"><strong>Possíveis soluções / Laudo:</strong><br/>${escapeHtml(os.solucoes || '—')}</div>${net ? `<div class="pdf-box"><strong>Último diagnóstico de rede (${escapeHtml(net.dataHora)}):</strong> Média ${escapeHtml(net.mediaMs ?? 'falha')} ms | Gateway ${escapeHtml(net.gateway || '-')}${net.obs ? ' | Obs: ' + escapeHtml(net.obs) : ''}</div>` : ''}<div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`; document.title = `${os.id} - ${os.cliente}`; window.print(); }
 
     function switchTab(tab) {
-      ['orcamentos', 'os', 'agenda', 'redes'].forEach(t => {
+      TABS.forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         document.querySelector(`.nav-btn[data-tab="${t}"]`).classList.toggle('active', t === tab);
       });
-      closeSidebar();
-      renderAll();
+      closeSidebar(); renderAll();
     }
     function nextCode(prefix, list) { return `${prefix}-${String(list.length + 1).padStart(3, '0')}`; }
-    function statusPillClass(st) {
-      if (['Pago', 'Fechada'].includes(st)) return 'pill ok';
-      if (['Em aprovação', 'Em espera', 'Pausada'].includes(st)) return 'pill warn';
-      if (['Cancelado', 'Cancelada'].includes(st)) return 'pill danger';
-      return 'pill';
-    }
+    function statusPillClass(st) { if (['Pago', 'Fechada'].includes(st)) return 'pill ok'; if (['Em aprovação', 'Em espera', 'Pausada'].includes(st)) return 'pill warn'; if (['Cancelado', 'Cancelada'].includes(st)) return 'pill danger'; return 'pill'; }
     function upsertCliente(db, nome, fone, endereco) { if (!nome) return; const found = db.clientes.find(c => c.nome.toLowerCase() === nome.toLowerCase()); if (found) { found.fone = fone || found.fone; found.endereco = endereco || found.endereco; } else { db.clientes.unshift({ id: nextCode('CLI', db.clientes), nome, fone: fone || '', endereco: endereco || '' }); } }
     function fillClienteFromSelect(prefix) { const db = loadDB(), nome = document.getElementById(`${prefix}-cliente-select`).value, c = db.clientes.find(x => x.nome === nome); if (!c) return; document.getElementById(`${prefix}-cliente`).value = c.nome; document.getElementById(`${prefix}-fone`).value = c.fone || ''; document.getElementById(`${prefix}-end`).value = c.endereco || ''; }
     function addOrcItem() { const desc = document.getElementById('orc-item-desc').value.trim(), val = parseFloat(document.getElementById('orc-item-val').value || 0); if (!desc) return toast('Informe o item'); draftItens.push({ desc, val }); document.getElementById('orc-item-desc').value = ''; document.getElementById('orc-item-val').value = ''; renderDraftItens(); }
@@ -721,8 +775,8 @@
     function saveOS() { const db = loadDB(), editId = document.getElementById('os-edit-id').value, cliente = document.getElementById('os-cliente').value.trim(); if (!cliente) return toast('Informe o cliente'); const fone = document.getElementById('os-fone').value.trim(), endereco = document.getElementById('os-end').value.trim(); upsertCliente(db, cliente, fone, endereco); const payload = { id: editId || nextCode('OS', db.os), cliente, fone, endereco, equip: document.getElementById('os-equip').value.trim(), tipo: document.getElementById('os-tipo').value, status: document.getElementById('os-status').value, data: document.getElementById('os-data').value, hora: document.getElementById('os-hora').value, servico: document.getElementById('os-servico').value.trim(), problema: document.getElementById('os-problema').value.trim(), solucoes: document.getElementById('os-solucoes').value.trim(), redes: editId ? (db.os.find(x => x.id === editId)?.redes || []) : [] }; if (editId) { const idx = db.os.findIndex(x => x.id === editId); db.os[idx] = payload; } else { db.os.unshift(payload); } saveDB(db); clearOSForm(); toast('OS salva e sincronizada'); renderAll(); }
     function editOS(id) { const db = loadDB(), o = db.os.find(x => x.id === id); if (!o) return; document.getElementById('os-edit-id').value = o.id; document.getElementById('os-num').textContent = o.id; document.getElementById('os-cliente').value = o.cliente || ''; document.getElementById('os-fone').value = o.fone || ''; document.getElementById('os-end').value = o.endereco || ''; document.getElementById('os-equip').value = o.equip || ''; document.getElementById('os-tipo').value = o.tipo || 'Bancada'; document.getElementById('os-status').value = o.status || 'Aberta'; document.getElementById('os-data').value = o.data || ''; document.getElementById('os-hora').value = o.hora || ''; document.getElementById('os-servico').value = o.servico || ''; document.getElementById('os-problema').value = o.problema || ''; document.getElementById('os-solucoes').value = o.solucoes || ''; switchTab('os'); }
     function clearOSForm() { document.getElementById('os-edit-id').value = ''; ['os-cliente','os-fone','os-end','os-equip','os-data','os-hora','os-servico','os-problema','os-solucoes'].forEach(id => document.getElementById(id).value = ''); renderAll(); }
-    function shiftMonth(delta) { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1); renderCalendar(); }
-    function goToday() { const now = new Date(); calCursor = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = todayStr(); renderCalendar(); }
+    function shiftMonth(delta) { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1); renderCalendar(); renderHome(); }
+    function goToday() { const now = new Date(); calCursor = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = todayStr(); renderCalendar(); renderHome(); }
     function startFromSelectedDate(kind) { if (kind === 'os') { clearOSForm(); document.getElementById('os-data').value = selectedDate; switchTab('os'); } else { document.getElementById('orc-data').value = selectedDate; switchTab('orcamentos'); } }
     function addLembrete() { const txt = document.getElementById('lembrete-txt').value.trim(); if (!txt) return toast('Digite o lembrete'); const db = loadDB(); db.lembretes.push({ id: Date.now(), data: selectedDate, txt }); saveDB(db); document.getElementById('lembrete-txt').value = ''; toast('Lembrete salvo'); renderAll(); }
     function renderCalendar() {
@@ -732,7 +786,7 @@
       for (let i = firstDow - 1; i >= 0; i--) cells.push({ day: prevDays - i, muted: true, iso: '' });
       for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, muted: false, iso: `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}` });
       while (cells.length % 7 !== 0) cells.push({ day: cells.length - daysInMonth - firstDow + 1, muted: true, iso: '' });
-      document.getElementById('cal-days').innerHTML = cells.map(c => { if (c.muted) return `<div class="cal-day muted-day"><span class="mono">${c.day}</span></div>`; const dots = [...Array(Math.min(db.os.filter(o => o.data === c.iso).length, 2)).fill('<span class="dot"></span>'), ...Array(Math.min(db.orcamentos.filter(o => o.data === c.iso).length, 1)).fill('<span class="dot ok"></span>'), ...Array(Math.min(db.lembretes.filter(l => l.data === c.iso).length, 1)).fill('<span class="dot warn"></span>')].join(''); return `<button class="cal-day ${c.iso === selectedDate ? 'selected' : ''}" onclick="selectedDate='${c.iso}';renderCalendar()"><span class="mono">${c.day}</span><span class="cal-dots">${dots}</span></button>`; }).join('');
+      document.getElementById('cal-days').innerHTML = cells.map(c => { if (c.muted) return `<div class="cal-day muted-day"><span class="mono">${c.day}</span></div>`; const dots = [...Array(Math.min(db.os.filter(o => o.data === c.iso).length, 2)).fill('<span class="dot"></span>'), ...Array(Math.min(db.orcamentos.filter(o => o.data === c.iso).length, 1)).fill('<span class="dot ok"></span>'), ...Array(Math.min(db.lembretes.filter(l => l.data === c.iso).length, 1)).fill('<span class="dot warn"></span>')].join(''); return `<button class="cal-day ${c.iso === selectedDate ? 'selected' : ''}" onclick="selectedDate='${c.iso}';renderCalendar();renderHome()"><span class="mono">${c.day}</span><span class="cal-dots">${dots}</span></button>`; }).join('');
       document.getElementById('cal-selected-label').textContent = selectedDate;
       const items = [...db.os.filter(o => o.data === selectedDate).map(o => ({ kind: 'OS', id: o.id, titulo: `[${o.id}] ${o.cliente} ${o.hora ? '• '+o.hora : ''}`, sub: o.status, action: `editOS('${o.id}')` })), ...db.orcamentos.filter(o => o.data === selectedDate).map(o => ({ kind: 'Orçamento', id: o.id, titulo: `[${o.id}] ${o.cliente} — ${o.equip || ''}`, sub: o.status, action: `convertToOS('${o.id}')` })), ...db.lembretes.filter(l => l.data === selectedDate).map(l => ({ kind: 'Lembrete', id: '', titulo: l.txt, sub: 'Nota', action: '' }))];
       document.getElementById('lista-agenda').innerHTML = items.length ? items.map(it => `<div class="item"><div class="item-head"><strong>${escapeHtml(it.kind)}: ${escapeHtml(it.titulo)}</strong><span class="${statusPillClass(it.sub)}">${escapeHtml(it.sub)}</span></div>${it.action ? `<div class="row-actions"><button class="small" onclick="${it.action}">${it.kind === 'Orçamento' ? 'Converter em OS' : 'Abrir OS'}</button>${it.kind === 'OS' ? `<button class="small" onclick="exportOStoPhoneCalendar('${it.id}')">Agenda celular</button>` : ''}</div>` : ''}</div>`).join('') : '<div class="muted">Nada marcado neste dia.</div>';
@@ -750,8 +804,10 @@
     function copyOrcText(id) { const o = loadDB().orcamentos.find(x => x.id === id); if (o) copyText(buildOrcWhatsAppText(o)); }
     function shareOSWhatsApp(id) { const o = loadDB().os.find(x => x.id === id); if (o) shareWhatsApp(o.fone, buildOSWhatsAppText(o)); }
     function copyOSText(id) { const o = loadDB().os.find(x => x.id === id); if (o) copyText(buildOSWhatsAppText(o)); }
+
     function renderAll() {
-      const db = loadDB(); renderTodaySummary(); document.getElementById('orc-num').textContent = nextCode('ORC', db.orcamentos);
+      const db = loadDB(); renderHome();
+      document.getElementById('orc-num').textContent = nextCode('ORC', db.orcamentos);
       if (!document.getElementById('os-edit-id').value) document.getElementById('os-num').textContent = nextCode('OS', db.os);
       const opts = `<option value="">-- Selecionar cliente salvo --</option>` + db.clientes.map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)} ${c.fone ? '('+escapeHtml(c.fone)+')' : ''}</option>`).join('');
       document.getElementById('orc-cliente-select').innerHTML = opts; document.getElementById('os-cliente-select').innerHTML = opts;
@@ -761,7 +817,7 @@
       document.getElementById('net-os-select').innerHTML = db.os.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.id)} — ${escapeHtml(o.cliente)}</option>`).join('');
       renderCalendar();
     }
-    function exportBackup() { const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.7-${todayStr()}.json`; a.click(); }
+    function exportBackup() { const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.8-${todayStr()}.json`; a.click(); }
     function importBackup(ev) { const file = ev.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { const parsed = normalizeDB(JSON.parse(reader.result)); saveDB(parsed); toast('Backup importado e sincronizado'); renderAll(); }; reader.readAsText(file); }
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
     window.addEventListener('online', () => connectCloudSync());
