@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scrtech-v2.8';
+const CACHE_NAME = 'scrtech-v3.0';
 const ASSETS = [
   './',
   './index.html',
