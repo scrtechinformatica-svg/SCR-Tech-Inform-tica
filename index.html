@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0D10" />
   <link rel="manifest" href="./manifest.json" />
-  <title>SCR-Tech Informatica — App Local v2.6</title>
+  <title>SCR-Tech Informatica — App Local v2.7</title>
   <style>
     :root {
       --bg: #0B0D10;
@@ -21,6 +21,7 @@
       --warn: #F59E0B;
       --danger: #EF4444;
       --radius: 14px;
+      --sidebar-w: 220px;
     }
     * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
     html, body { max-width: 100%; overflow-x: hidden; }
@@ -29,17 +30,18 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
     }
     .topbar {
-      position: sticky; top: 0; z-index: 20;
+      position: sticky; top: 0; z-index: 30;
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
       gap: 10px;
       padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 12px calc(14px + env(safe-area-inset-left));
-      background: rgba(11, 13, 16, 0.94);
+      background: rgba(11, 13, 16, 0.95);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
     .brand { display: flex; flex-direction: column; }
     .brand strong { font-size: 15px; letter-spacing: 0.3px; }
     .brand span { font-size: 11px; color: var(--accent); font-weight: 600; }
@@ -51,10 +53,69 @@
     .sync-badge.ok { color: var(--ok); border-color: rgba(34,197,94,.4); }
     .sync-badge.warn { color: var(--warn); border-color: rgba(245,158,11,.4); }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* LAYOUT LATERAL ESQUERDA */
+    .shell {
+      display: flex;
+      min-height: calc(100vh - 64px);
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    .sidebar {
+      position: fixed;
+      top: 64px;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      z-index: 25;
+      background: #0D1015;
+      border-right: 1px solid var(--border);
+      padding: 12px 10px calc(16px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.18s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop {
+      position: fixed; inset: 0; z-index: 24;
+      background: rgba(0,0,0,0.6); display: none;
+    }
+    .sidebar-backdrop.open { display: block; }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      padding: 11px 12px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-btn.active {
+      color: var(--text);
+      background: var(--accent-soft);
+      border-color: rgba(10,132,255,.38);
+    }
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
     main {
-      width: 100%; max-width: 1180px; margin: 0 auto;
+      flex: 1;
+      width: 100%;
       padding: 14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));
       display: grid; gap: 12px;
+      align-content: start;
     }
     .view-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
     .card {
@@ -73,7 +134,7 @@
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
     input, select, textarea {
       width: 100%; max-width: 100%;
@@ -92,6 +153,7 @@
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.ghost { background: transparent; }
     button.small { padding: 6px 9px; font-size: 12px; min-height: 34px; }
+    .menu-toggle { padding: 7px 10px; min-height: 36px; font-size: 15px; }
     .pill {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
@@ -126,25 +188,11 @@
     .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }
     .dot.ok { background: var(--ok); }
     .dot.warn { background: var(--warn); }
-    .tabs-wrap {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-      background: #0D1015; border-top: 1px solid var(--border);
-      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    }
-    .tabs {
-      max-width: 1180px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(4, 1fr);
-    }
-    .tab {
-      border: 0; border-radius: 0; background: transparent; color: var(--muted);
-      padding: 11px 4px; font-size: 11px; min-height: 52px;
-    }
-    .tab.active { color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
     .toast {
-      position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
       max-width: calc(100vw - 28px);
       background: #1B2432; color: #fff; border: 1px solid var(--accent);
-      padding: 9px 14px; border-radius: 999px; font-size: 12px; z-index: 50; display: none;
+      padding: 9px 14px; border-radius: 999px; font-size: 12px; z-index: 70; display: none;
     }
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 60;
@@ -163,14 +211,16 @@
       .cal-day { min-height: 46px; padding: 4px; }
     }
     @media (min-width: 860px) {
+      .menu-toggle, .sidebar-backdrop { display: none !important; }
+      .sidebar { transform: translateX(0); }
+      main { margin-left: var(--sidebar-w); }
       .view-grid.two-col { grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1fr); }
       .cal-day { min-height: 84px; padding: 8px; }
-      .tab { font-size: 13px; }
     }
 
     @media print {
       body { background: #fff !important; color: #111 !important; padding: 0 !important; }
-      .topbar, .tabs-wrap, main, #toast, .modal-backdrop { display: none !important; }
+      .topbar, .sidebar, .sidebar-backdrop, .shell main, #toast, .modal-backdrop { display: none !important; }
       #print-area {
         display: block !important;
         font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -198,9 +248,12 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <strong>SCR-Tech Informatica</strong>
-      <span>SYNC AUTO • v2.6</span>
+    <div class="topbar-left">
+      <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <div class="brand">
+        <strong>SCR-Tech Informatica</strong>
+        <span>SYNC AUTO • v2.7</span>
+      </div>
     </div>
     <div class="row-actions">
       <span id="sync-status" class="sync-badge">Local</span>
@@ -212,165 +265,182 @@
     </div>
   </header>
 
-  <main>
-    <section id="today-summary-card" class="card highlight">
-      <h3 class="card-title">
-        <span>Hoje e Próximas 24h</span>
-        <span class="pill mono" id="today-summary-count">0 compromissos</span>
-      </h3>
-      <div id="today-summary-list" class="list"></div>
-    </section>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
 
-    <section id="view-orcamentos" class="view-grid two-col">
-      <div class="card">
-        <h3 class="card-title">Novo Orçamento <span class="pill" id="orc-num">ORC-001</span></h3>
-        <div class="grid2">
-          <label>Cliente salvo (atalho)
-            <select id="orc-cliente-select" onchange="fillClienteFromSelect('orc')"></select>
-          </label>
-          <label>Nome do Cliente <input id="orc-cliente" placeholder="Ex.: João Silva" /></label>
-          <label>WhatsApp <input id="orc-fone" placeholder="Ex.: 22999999999" /></label>
-          <label>Endereço <input id="orc-end" placeholder="Rua, número, bairro" /></label>
-          <label>Equipamento <input id="orc-equip" placeholder="Ex.: Notebook Dell i5" /></label>
-          <label>Data Agendamento (opcional) <input id="orc-data" type="date" /></label>
-          <label>Status
-            <select id="orc-status">
-              <option>Aberto</option>
-              <option>Em aprovação</option>
-              <option>Pago</option>
-              <option>Cancelado</option>
-            </select>
-          </label>
-        </div>
-        <div class="grid2" style="margin-top:10px;">
-          <label>Serviço / Peça <input id="orc-item-desc" placeholder="Ex.: Limpeza + Pasta térmica" /></label>
-          <label>Valor (R$) <input id="orc-item-val" type="number" step="0.01" placeholder="150.00" /></label>
-        </div>
-        <div class="row-actions" style="margin-top:10px;">
-          <button class="small" onclick="addOrcItem()">+ Adicionar item</button>
-          <button class="primary" onclick="saveOrcamento()">Salvar orçamento</button>
-        </div>
-        <div id="orc-itens-preview" class="list" style="margin-top:10px;"></div>
-      </div>
+  <div class="shell">
+    <!-- MENU LATERAL ESQUERDO (extensível para futuras abas) -->
+    <aside id="sidebar" class="sidebar">
+      <button class="nav-btn active" data-tab="orcamentos" onclick="switchTab('orcamentos')"><span>Orçamentos</span></button>
+      <button class="nav-btn" data-tab="os" onclick="switchTab('os')"><span>Ordens de Serviço</span></button>
+      <button class="nav-btn" data-tab="agenda" onclick="switchTab('agenda')"><span>Calendário</span></button>
+      <button class="nav-btn" data-tab="redes" onclick="switchTab('redes')"><span>Redes</span></button>
+      <!-- Exemplo futuro: <button class="nav-btn" data-tab="financeiro" onclick="switchTab('financeiro')"><span>Financeiro</span></button> -->
+      <div class="sidebar-foot">Navegação lateral pronta para novos módulos.</div>
+    </aside>
 
-      <div class="list">
+    <main>
+      <section id="today-summary-card" class="card highlight">
+        <h3 class="card-title">
+          <span>Hoje e Próximas 24h</span>
+          <span class="pill mono" id="today-summary-count">0 compromissos</span>
+        </h3>
+        <div id="today-summary-list" class="list"></div>
+      </section>
+
+      <section id="view-orcamentos" class="view-grid two-col">
         <div class="card">
-          <h3 class="card-title">Orçamentos Salvos</h3>
-          <div id="lista-orcamentos" class="list"></div>
+          <h3 class="card-title">Novo Orçamento <span class="pill" id="orc-num">ORC-001</span></h3>
+          <div class="grid2">
+            <label>Cliente salvo (atalho)
+              <select id="orc-cliente-select" onchange="fillClienteFromSelect('orc')"></select>
+            </label>
+            <label>Nome do Cliente <input id="orc-cliente" placeholder="Ex.: João Silva" /></label>
+            <label>WhatsApp <input id="orc-fone" placeholder="Ex.: 22999999999" /></label>
+            <label>Endereço <input id="orc-end" placeholder="Rua, número, bairro" /></label>
+            <label>Equipamento <input id="orc-equip" placeholder="Ex.: Notebook Dell i5" /></label>
+            <label>Data Agendamento (opcional) <input id="orc-data" type="date" /></label>
+            <label>Status
+              <select id="orc-status">
+                <option>Aberto</option>
+                <option>Em aprovação</option>
+                <option>Pago</option>
+                <option>Cancelado</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid2" style="margin-top:10px;">
+            <label>Serviço / Peça <input id="orc-item-desc" placeholder="Ex.: Limpeza + Pasta térmica" /></label>
+            <label>Valor (R$) <input id="orc-item-val" type="number" step="0.01" placeholder="150.00" /></label>
+          </div>
+          <div class="row-actions" style="margin-top:10px;">
+            <button class="small" onclick="addOrcItem()">+ Adicionar item</button>
+            <button class="primary" onclick="saveOrcamento()">Salvar orçamento</button>
+          </div>
+          <div id="orc-itens-preview" class="list" style="margin-top:10px;"></div>
         </div>
-        <div class="card">
-          <h3 class="card-title">Clientes Salvos</h3>
-          <div id="lista-clientes" class="list"></div>
-        </div>
-      </div>
-    </section>
 
-    <section id="view-os" class="view-grid two-col hidden">
-      <div class="card">
-        <h3 class="card-title">Nova / Editar Ordem de Serviço <span class="pill" id="os-num">OS-001</span></h3>
-        <input type="hidden" id="os-edit-id" />
-        <div class="grid2">
-          <label>Cliente salvo (atalho)
-            <select id="os-cliente-select" onchange="fillClienteFromSelect('os')"></select>
-          </label>
-          <label>Cliente <input id="os-cliente" placeholder="Nome do cliente" /></label>
-          <label>WhatsApp <input id="os-fone" placeholder="Telefone / WhatsApp" /></label>
-          <label>Endereço <input id="os-end" placeholder="Endereço do cliente" /></label>
-          <label>Equipamento <input id="os-equip" placeholder="Marca / modelo" /></label>
-          <label>Tipo
-            <select id="os-tipo">
-              <option>Bancada</option>
-              <option>Visita Técnica</option>
-              <option>Remoto</option>
-            </select>
-          </label>
-          <label>Status
-            <select id="os-status">
-              <option>Aberta</option>
-              <option>Em espera</option>
-              <option>Pausada</option>
-              <option>Fechada</option>
-              <option>Cancelada</option>
-            </select>
-          </label>
-          <label>Data Agendamento <input id="os-data" type="date" /></label>
-          <label>Hora Início <input id="os-hora" type="time" /></label>
-        </div>
-        <div class="grid2" style="margin-top:10px;">
-          <label>Problema relatado <textarea id="os-problema" placeholder="O que o cliente relatou"></textarea></label>
-          <label>Possíveis soluções <textarea id="os-solucoes" placeholder="Hipóteses, testes ou soluções aplicadas"></textarea></label>
-        </div>
-        <div class="row-actions" style="margin-top:10px;">
-          <button class="primary" onclick="saveOS()">Salvar OS</button>
-          <button class="ghost" onclick="clearOSForm()">Limpar</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">Ordens de Serviço</h3>
-        <div id="lista-os" class="list"></div>
-      </div>
-    </section>
-
-    <section id="view-agenda" class="view-grid two-col hidden">
-      <div class="card">
-        <div class="cal-head">
-          <button class="small" onclick="shiftMonth(-1)">◀</button>
-          <strong id="cal-month-label" class="mono">Mês</strong>
-          <div class="row-actions">
-            <button class="small ghost" onclick="goToday()">Hoje</button>
-            <button class="small" onclick="shiftMonth(1)">▶</button>
+        <div class="list">
+          <div class="card">
+            <h3 class="card-title">Orçamentos Salvos</h3>
+            <div id="lista-orcamentos" class="list"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Clientes Salvos</h3>
+            <div id="lista-clientes" class="list"></div>
           </div>
         </div>
-        <div class="cal-grid" id="cal-dow"></div>
-        <div class="cal-grid" id="cal-days"></div>
-      </div>
+      </section>
 
-      <div class="card">
-        <h3 class="card-title">Dia selecionado: <span class="pill mono" id="cal-selected-label">—</span></h3>
-        <div class="row-actions" style="margin-bottom:10px;">
-          <button class="small primary" onclick="startFromSelectedDate('os')">+ Nova OS neste dia</button>
-          <button class="small" onclick="startFromSelectedDate('orc')">+ Novo Orçamento neste dia</button>
-        </div>
-        <div class="grid2" style="margin-bottom:10px;">
-          <label>Lembrete rápido <input id="lembrete-txt" placeholder="Ex.: Cobrar peça no fornecedor" /></label>
-          <div style="display:flex; align-items:flex-end;">
-            <button class="small" onclick="addLembrete()">+ Salvar lembrete</button>
+      <section id="view-os" class="view-grid two-col hidden">
+        <div class="card">
+          <h3 class="card-title">Nova / Editar Ordem de Serviço <span class="pill" id="os-num">OS-001</span></h3>
+          <input type="hidden" id="os-edit-id" />
+          <div class="grid2">
+            <label>Cliente salvo (atalho)
+              <select id="os-cliente-select" onchange="fillClienteFromSelect('os')"></select>
+            </label>
+            <label>Cliente <input id="os-cliente" placeholder="Nome do cliente" /></label>
+            <label>WhatsApp <input id="os-fone" placeholder="Telefone / WhatsApp" /></label>
+            <label>Endereço <input id="os-end" placeholder="Endereço do cliente" /></label>
+            <label>Equipamento <input id="os-equip" placeholder="Marca / modelo" /></label>
+            <label>Tipo
+              <select id="os-tipo">
+                <option>Bancada</option>
+                <option>Visita Técnica</option>
+                <option>Instalação</option>
+                <option>Remoto</option>
+              </select>
+            </label>
+            <label>Status
+              <select id="os-status">
+                <option>Aberta</option>
+                <option>Em andamento</option>
+                <option>Em espera</option>
+                <option>Pausada</option>
+                <option>Fechada</option>
+                <option>Cancelada</option>
+              </select>
+            </label>
+            <label>Data Agendamento <input id="os-data" type="date" /></label>
+            <label>Hora Início <input id="os-hora" type="time" /></label>
+          </div>
+          <div class="grid3" style="margin-top:10px;">
+            <label>Serviço a ser feito <textarea id="os-servico" placeholder="O que o cliente pediu para executar"></textarea></label>
+            <label>Problema relatado <textarea id="os-problema" placeholder="O que o cliente relatou"></textarea></label>
+            <label>Possíveis soluções <textarea id="os-solucoes" placeholder="Hipóteses, testes ou soluções aplicadas"></textarea></label>
+          </div>
+          <div class="row-actions" style="margin-top:10px;">
+            <button class="primary" onclick="saveOS()">Salvar OS</button>
+            <button class="ghost" onclick="clearOSForm()">Limpar</button>
           </div>
         </div>
-        <div id="lista-agenda" class="list"></div>
-      </div>
-    </section>
 
-    <section id="view-redes" class="view-grid two-col hidden">
-      <div class="card">
-        <h3 class="card-title">Diagnóstico de Rede</h3>
-        <div class="grid3">
-          <div class="kpi"><div class="muted">IP Público</div><div class="v mono" id="net-ip-pub">...</div></div>
-          <div class="kpi"><div class="muted">Gateway (ref.)</div><div class="v mono" id="net-gw-view">192.168.1.1</div></div>
-          <div class="kpi"><div class="muted">Latência Média</div><div class="v mono" id="net-ping-avg">—</div></div>
+        <div class="card">
+          <h3 class="card-title">Ordens de Serviço</h3>
+          <div id="lista-os" class="list"></div>
         </div>
-        <div class="grid2" style="margin-top:10px;">
-          <label>Gateway manual <input id="net-gw" value="192.168.1.1" onchange="updateNetView()" /></label>
-          <label>Alvo HTTP/Latência <input id="net-target" value="https://1.1.1.1/cdn-cgi/trace" /></label>
-        </div>
-        <div class="row-actions" style="margin-top:10px;">
-          <button class="primary" onclick="runPingTest()">Testar latência (4x)</button>
-          <button onclick="fetchPublicIP()">Atualizar IP público</button>
-        </div>
-        <div id="net-log" class="item mono" style="margin-top:10px; font-size:12px;">Pronto para testar.</div>
-      </div>
+      </section>
 
-      <div class="card">
-        <h3 class="card-title">Anexar Último Teste em uma OS</h3>
-        <div class="grid2">
-          <label>Selecionar OS <select id="net-os-select"></select></label>
-          <label>Observação <input id="net-obs" placeholder="Ex.: Perda no gateway" /></label>
+      <section id="view-agenda" class="view-grid two-col hidden">
+        <div class="card">
+          <div class="cal-head">
+            <button class="small" onclick="shiftMonth(-1)">◀</button>
+            <strong id="cal-month-label" class="mono">Mês</strong>
+            <div class="row-actions">
+              <button class="small ghost" onclick="goToday()">Hoje</button>
+              <button class="small" onclick="shiftMonth(1)">▶</button>
+            </div>
+          </div>
+          <div class="cal-grid" id="cal-dow"></div>
+          <div class="cal-grid" id="cal-days"></div>
         </div>
-        <button class="primary" style="margin-top:10px;" onclick="attachNetToOS()">Anexar diagnóstico na OS</button>
-      </div>
-    </section>
-  </main>
+
+        <div class="card">
+          <h3 class="card-title">Dia selecionado: <span class="pill mono" id="cal-selected-label">—</span></h3>
+          <div class="row-actions" style="margin-bottom:10px;">
+            <button class="small primary" onclick="startFromSelectedDate('os')">+ Nova OS neste dia</button>
+            <button class="small" onclick="startFromSelectedDate('orc')">+ Novo Orçamento neste dia</button>
+          </div>
+          <div class="grid2" style="margin-bottom:10px;">
+            <label>Lembrete rápido <input id="lembrete-txt" placeholder="Ex.: Cobrar peça no fornecedor" /></label>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="small" onclick="addLembrete()">+ Salvar lembrete</button>
+            </div>
+          </div>
+          <div id="lista-agenda" class="list"></div>
+        </div>
+      </section>
+
+      <section id="view-redes" class="view-grid two-col hidden">
+        <div class="card">
+          <h3 class="card-title">Diagnóstico de Rede</h3>
+          <div class="grid3">
+            <div class="kpi"><div class="muted">IP Público</div><div class="v mono" id="net-ip-pub">...</div></div>
+            <div class="kpi"><div class="muted">Gateway (ref.)</div><div class="v mono" id="net-gw-view">192.168.1.1</div></div>
+            <div class="kpi"><div class="muted">Latência Média</div><div class="v mono" id="net-ping-avg">—</div></div>
+          </div>
+          <div class="grid2" style="margin-top:10px;">
+            <label>Gateway manual <input id="net-gw" value="192.168.1.1" onchange="updateNetView()" /></label>
+            <label>Alvo HTTP/Latência <input id="net-target" value="https://1.1.1.1/cdn-cgi/trace" /></label>
+          </div>
+          <div class="row-actions" style="margin-top:10px;">
+            <button class="primary" onclick="runPingTest()">Testar latência (4x)</button>
+            <button onclick="fetchPublicIP()">Atualizar IP público</button>
+          </div>
+          <div id="net-log" class="item mono" style="margin-top:10px; font-size:12px;">Pronto para testar.</div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Anexar Último Teste em uma OS</h3>
+          <div class="grid2">
+            <label>Selecionar OS <select id="net-os-select"></select></label>
+            <label>Observação <input id="net-obs" placeholder="Ex.: Perda no gateway" /></label>
+          </div>
+          <button class="primary" style="margin-top:10px;" onclick="attachNetToOS()">Anexar diagnóstico na OS</button>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <div id="sync-modal" class="modal-backdrop" onclick="if(event.target===this)closeSyncModal()">
     <div class="modal-box">
@@ -415,16 +485,6 @@
   </div>
 
   <div id="print-area"></div>
-
-  <div class="tabs-wrap">
-    <nav class="tabs">
-      <button class="tab active" data-tab="orcamentos" onclick="switchTab('orcamentos')">Orçamentos</button>
-      <button class="tab" data-tab="os" onclick="switchTab('os')">OS</button>
-      <button class="tab" data-tab="agenda" onclick="switchTab('agenda')">Calendário</button>
-      <button class="tab" data-tab="redes" onclick="switchTab('redes')">Redes</button>
-    </nav>
-  </div>
-
   <div id="toast" class="toast"></div>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -437,6 +497,15 @@
     let lastNetReport = null;
     let dbRef = null;
     let applyingRemote = false;
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebar-backdrop').classList.toggle('open');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebar-backdrop').classList.remove('open');
+    }
 
     function localISODate(offsetDays = 0) {
       const d = new Date();
@@ -457,7 +526,7 @@
       empresa: defaultEmpresa(),
       clientes: [{ id: 'CLI-001', nome: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro, Campos dos Goytacazes' }],
       orcamentos: [{ id: 'ORC-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', data: todayStr(), status: 'Em aprovação', itens: [{ desc: 'Limpeza completa', val: 140 }], osId: null }],
-      os: [{ id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Aberta', data: todayStr(), hora: '14:00', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }],
+      os: [{ id: 'OS-001', cliente: 'Carlos Mendes', fone: '22998887766', endereco: 'Centro', equip: 'PC Gamer RX', tipo: 'Bancada', status: 'Em andamento', data: todayStr(), hora: '14:00', servico: 'Limpeza interna e troca de pasta térmica', problema: 'Desligando sob carga.', solucoes: 'Limpeza térmica, testar fonte e verificar VRM.', redes: [] }],
       lembretes: []
     });
 
@@ -469,7 +538,7 @@
         empresa: { ...base.empresa, ...(raw.empresa || {}) },
         clientes: Array.isArray(raw.clientes) ? raw.clientes : [],
         orcamentos: Array.isArray(raw.orcamentos) ? raw.orcamentos : [],
-        os: Array.isArray(raw.os) ? raw.os : [],
+        os: Array.isArray(raw.os) ? raw.os.map(o => ({ servico: '', ...o })) : [],
         lembretes: Array.isArray(raw.lembretes) ? raw.lembretes : []
       };
     }
@@ -513,29 +582,21 @@
       document.getElementById('sync-modal').classList.add('open');
     }
     function closeSyncModal() { document.getElementById('sync-modal').classList.remove('open'); }
-
     function saveSyncConfigAndConnect() {
       const url = cleanDatabaseURL(document.getElementById('sync-url').value);
       const key = (document.getElementById('sync-key').value.trim() || 'scrtech-default').replace(/[.#$[\]]/g, '_');
       const enabled = document.getElementById('sync-enabled').checked;
-      if (enabled && !/^https:\/\/.+/i.test(url)) {
-        return toast('Informe uma Database URL válida (https://...)');
-      }
+      if (enabled && !/^https:\/\/.+/i.test(url)) return toast('Informe uma Database URL válida (https://...)');
       localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ url, key, enabled }));
-      closeSyncModal();
-      connectCloudSync();
-      toast('Configuração de sync salva');
+      closeSyncModal(); connectCloudSync(); toast('Configuração de sync salva');
     }
     function pushLocalToCloudNow() {
-      const local = loadDB();
-      if (!dbRef) return toast('Ative e salve o Firebase primeiro');
-      saveDB(local, { skipCloud: false });
-      toast('Enviando dados locais...');
+      const local = loadDB(); if (!dbRef) return toast('Ative e salve o Firebase primeiro');
+      saveDB(local, { skipCloud: false }); toast('Enviando dados locais...');
     }
     function connectCloudSync() {
       if (dbRef) { try { dbRef.off(); } catch {} dbRef = null; }
-      const cfg = loadSyncCfg();
-      const url = cleanDatabaseURL(cfg.url);
+      const cfg = loadSyncCfg(), url = cleanDatabaseURL(cfg.url);
       if (!cfg.enabled || !url) { setSyncBadge('Local', ''); return; }
       if (typeof firebase === 'undefined') { setSyncBadge('SDK offline', 'warn'); return; }
       try {
@@ -546,34 +607,17 @@
           : firebase.initializeApp({ databaseURL: url }, appName);
         dbRef = app.database().ref(`scrtech_sync/${cfg.key || 'scrtech-default'}`);
         setSyncBadge('Conectando...', 'warn');
-
         dbRef.on('value', (snap) => {
-          const remoteRaw = snap.val();
-          const local = loadDB();
-          if (!remoteRaw) {
-            dbRef.set(local)
-              .then(() => setSyncBadge('Sincronizado', 'ok'))
-              .catch((err) => setSyncBadge(`Erro: ${err?.code || 'permissao'}`, 'warn'));
-            return;
-          }
+          const remoteRaw = snap.val(), local = loadDB();
+          if (!remoteRaw) { dbRef.set(local).then(() => setSyncBadge('Sincronizado', 'ok')).catch((err) => setSyncBadge(`Erro: ${err?.code || 'permissao'}`, 'warn')); return; }
           const remote = normalizeDB(remoteRaw);
           if (remote.updatedAt > local.updatedAt) {
-            applyingRemote = true;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
-            renderAll();
-            applyingRemote = false;
-            setSyncBadge('Sincronizado', 'ok');
+            applyingRemote = true; localStorage.setItem(STORAGE_KEY, JSON.stringify(remote)); renderAll(); applyingRemote = false; setSyncBadge('Sincronizado', 'ok');
           } else if (local.updatedAt > remote.updatedAt) {
-            dbRef.set(local)
-              .then(() => setSyncBadge('Sincronizado', 'ok'))
-              .catch((err) => setSyncBadge(`Erro: ${err?.code || 'permissao'}`, 'warn'));
-          } else {
-            setSyncBadge('Sincronizado', 'ok');
-          }
+            dbRef.set(local).then(() => setSyncBadge('Sincronizado', 'ok')).catch((err) => setSyncBadge(`Erro: ${err?.code || 'permissao'}`, 'warn'));
+          } else { setSyncBadge('Sincronizado', 'ok'); }
         }, (err) => setSyncBadge(`Erro: ${err?.code || 'rede'}`, 'warn'));
-      } catch {
-        setSyncBadge('URL inválida', 'warn');
-      }
+      } catch { setSyncBadge('URL inválida', 'warn'); }
     }
 
     function toast(msg) {
@@ -609,7 +653,7 @@
       const uid = `${os.id}-${Date.now()}@scrtech.local`;
       const nowStamp = toICSLocalDateTime(todayStr(), new Date().toTimeString().slice(0, 5));
       const summary = `[${os.id}] ${os.cliente || 'Cliente'}${os.equip ? ' - ' + os.equip : ''}`;
-      const desc = [`Empresa: ${empNome}`, `Tipo: ${os.tipo || 'Bancada'}`, `Status: ${os.status || 'Aberta'}`, os.fone ? `WhatsApp: ${os.fone}` : '', os.problema ? `Problema: ${os.problema}` : '', os.solucoes ? `Possiveis solucoes: ${os.solucoes}` : ''].filter(Boolean).join('\n');
+      const desc = [`Empresa: ${empNome}`, `Tipo: ${os.tipo || 'Bancada'}`, `Status: ${os.status || 'Aberta'}`, os.fone ? `WhatsApp: ${os.fone}` : '', os.servico ? `Servico a ser feito: ${os.servico}` : '', os.problema ? `Problema: ${os.problema}` : '', os.solucoes ? `Possiveis solucoes: ${os.solucoes}` : ''].filter(Boolean).join('\n');
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${escapeICS(empNome)}//OS//PT`, 'BEGIN:VEVENT', `UID:${escapeICS(uid)}`, `DTSTAMP:${nowStamp}`, `SUMMARY:${escapeICS(summary)}`, `DESCRIPTION:${escapeICS(desc)}`];
       if (os.endereco) lines.push(`LOCATION:${escapeICS(os.endereco)}`);
       if (os.data) {
@@ -628,8 +672,8 @@
     }
 
     function renderTodaySummary() {
-      const db = loadDB(), hoje = localISODate(0), amanha = localISODate(1), activeStatuses = ['Aberta', 'Em espera', 'Pausada'];
-      const osUpcoming = db.os.filter(o => (o.data === hoje || o.data === amanha) && activeStatuses.includes(o.status)).map(o => ({ when: o.data === hoje ? `Hoje${o.hora ? ' às ' + o.hora : ''}` : `Amanhã${o.hora ? ' às ' + o.hora : ''}`, sortKey: `${o.data}_${o.hora || '99:99'}`, title: `[${o.id}] ${o.cliente} — ${o.equip || o.tipo}`, sub: o.problema || o.endereco || o.status, status: o.status, osId: o.id }));
+      const db = loadDB(), hoje = localISODate(0), amanha = localISODate(1), activeStatuses = ['Aberta', 'Em andamento', 'Em espera', 'Pausada'];
+      const osUpcoming = db.os.filter(o => (o.data === hoje || o.data === amanha) && activeStatuses.includes(o.status)).map(o => ({ when: o.data === hoje ? `Hoje${o.hora ? ' às ' + o.hora : ''}` : `Amanhã${o.hora ? ' às ' + o.hora : ''}`, sortKey: `${o.data}_${o.hora || '99:99'}`, title: `[${o.id}] ${o.cliente} — ${o.equip || o.tipo}`, sub: o.servico || o.problema || o.endereco || o.status, status: o.status, osId: o.id }));
       const lemUpcoming = db.lembretes.filter(l => l.data === hoje || l.data === amanha).map(l => ({ when: l.data === hoje ? 'Hoje • Lembrete' : 'Amanhã • Lembrete', sortKey: `${l.data}_99:99`, title: l.txt, sub: '', status: 'Nota', osId: null }));
       const list = [...osUpcoming, ...lemUpcoming].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
       document.getElementById('today-summary-count').textContent = `${list.length} ${list.length === 1 ? 'compromisso' : 'compromissos'}`;
@@ -649,22 +693,34 @@
     function printOSPDF(osId) {
       const db = loadDB(), os = db.os.find(o => o.id === osId); if (!os) return;
       const net = (os.redes && os.redes[0]) ? os.redes[0] : null;
-      document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORDEM DE SERVIÇO', os.id, os.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(os.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(os.fone || '-')} | <strong>Status:</strong> ${escapeHtml(os.status || 'Aberta')}<br/>${os.endereco ? `<strong>Endereço:</strong> ${escapeHtml(os.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(os.equip || '-')} (${escapeHtml(os.tipo || 'Bancada')})${os.hora ? ` | <strong>Hora:</strong> ${escapeHtml(os.hora)}` : ''}</div><div class="pdf-box"><strong>Problema relatado:</strong><br/>${escapeHtml(os.problema || '—')}</div><div class="pdf-box"><strong>Possíveis soluções / Laudo:</strong><br/>${escapeHtml(os.solucoes || '—')}</div>${net ? `<div class="pdf-box"><strong>Último diagnóstico de rede (${escapeHtml(net.dataHora)}):</strong> Média ${escapeHtml(net.mediaMs ?? 'falha')} ms | Gateway ${escapeHtml(net.gateway || '-')}${net.obs ? ' | Obs: ' + escapeHtml(net.obs) : ''}</div>` : ''}<div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`;
+      document.getElementById('print-area').innerHTML = `${renderEmpresaHeaderPDF(db.empresa, 'ORDEM DE SERVIÇO', os.id, os.data)}<div class="pdf-box"><strong>Cliente:</strong> ${escapeHtml(os.cliente || '-')} | <strong>WhatsApp:</strong> ${escapeHtml(os.fone || '-')} | <strong>Status:</strong> ${escapeHtml(os.status || 'Aberta')}<br/>${os.endereco ? `<strong>Endereço:</strong> ${escapeHtml(os.endereco)}<br/>` : ''}<strong>Equipamento:</strong> ${escapeHtml(os.equip || '-')} (${escapeHtml(os.tipo || 'Bancada')})${os.hora ? ` | <strong>Hora:</strong> ${escapeHtml(os.hora)}` : ''}</div><div class="pdf-box"><strong>Serviço a ser feito:</strong><br/>${escapeHtml(os.servico || '—')}</div><div class="pdf-box"><strong>Problema relatado:</strong><br/>${escapeHtml(os.problema || '—')}</div><div class="pdf-box"><strong>Possíveis soluções / Laudo:</strong><br/>${escapeHtml(os.solucoes || '—')}</div>${net ? `<div class="pdf-box"><strong>Último diagnóstico de rede (${escapeHtml(net.dataHora)}):</strong> Média ${escapeHtml(net.mediaMs ?? 'falha')} ms | Gateway ${escapeHtml(net.gateway || '-')}${net.obs ? ' | Obs: ' + escapeHtml(net.obs) : ''}</div>` : ''}<div class="pdf-footer">${escapeHtml(db.empresa.obs || '')}</div>`;
       document.title = `${os.id} - ${os.cliente}`; window.print();
     }
 
-    function switchTab(tab) { ['orcamentos', 'os', 'agenda', 'redes'].forEach(t => { document.getElementById('view-' + t).classList.toggle('hidden', t !== tab); document.querySelector(`.tab[data-tab="${t}"]`).classList.toggle('active', t === tab); }); renderAll(); }
+    function switchTab(tab) {
+      ['orcamentos', 'os', 'agenda', 'redes'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.querySelector(`.nav-btn[data-tab="${t}"]`).classList.toggle('active', t === tab);
+      });
+      closeSidebar();
+      renderAll();
+    }
     function nextCode(prefix, list) { return `${prefix}-${String(list.length + 1).padStart(3, '0')}`; }
-    function statusPillClass(st) { if (['Pago', 'Fechada'].includes(st)) return 'pill ok'; if (['Em aprovação', 'Em espera', 'Pausada'].includes(st)) return 'pill warn'; if (['Cancelado', 'Cancelada'].includes(st)) return 'pill danger'; return 'pill'; }
+    function statusPillClass(st) {
+      if (['Pago', 'Fechada'].includes(st)) return 'pill ok';
+      if (['Em aprovação', 'Em espera', 'Pausada'].includes(st)) return 'pill warn';
+      if (['Cancelado', 'Cancelada'].includes(st)) return 'pill danger';
+      return 'pill';
+    }
     function upsertCliente(db, nome, fone, endereco) { if (!nome) return; const found = db.clientes.find(c => c.nome.toLowerCase() === nome.toLowerCase()); if (found) { found.fone = fone || found.fone; found.endereco = endereco || found.endereco; } else { db.clientes.unshift({ id: nextCode('CLI', db.clientes), nome, fone: fone || '', endereco: endereco || '' }); } }
     function fillClienteFromSelect(prefix) { const db = loadDB(), nome = document.getElementById(`${prefix}-cliente-select`).value, c = db.clientes.find(x => x.nome === nome); if (!c) return; document.getElementById(`${prefix}-cliente`).value = c.nome; document.getElementById(`${prefix}-fone`).value = c.fone || ''; document.getElementById(`${prefix}-end`).value = c.endereco || ''; }
     function addOrcItem() { const desc = document.getElementById('orc-item-desc').value.trim(), val = parseFloat(document.getElementById('orc-item-val').value || 0); if (!desc) return toast('Informe o item'); draftItens.push({ desc, val }); document.getElementById('orc-item-desc').value = ''; document.getElementById('orc-item-val').value = ''; renderDraftItens(); }
     function renderDraftItens() { const total = draftItens.reduce((s, i) => s + i.val, 0); document.getElementById('orc-itens-preview').innerHTML = draftItens.map((i, idx) => `<div class="item-head"><span>${escapeHtml(i.desc)}</span><span class="mono">R$ ${i.val.toFixed(2)} <button class="small ghost" onclick="draftItens.splice(${idx},1);renderDraftItens()">x</button></span></div>`).join('') + (draftItens.length ? `<div class="muted mono">Total: R$ ${total.toFixed(2)}</div>` : ''); }
     function saveOrcamento() { const db = loadDB(), cliente = document.getElementById('orc-cliente').value.trim(); if (!cliente) return toast('Informe o cliente'); const fone = document.getElementById('orc-fone').value.trim(), endereco = document.getElementById('orc-end').value.trim(); upsertCliente(db, cliente, fone, endereco); db.orcamentos.unshift({ id: nextCode('ORC', db.orcamentos), cliente, fone, endereco, equip: document.getElementById('orc-equip').value.trim(), data: document.getElementById('orc-data').value, status: document.getElementById('orc-status').value, itens: [...draftItens], osId: null }); saveDB(db); draftItens = []; renderDraftItens(); ['orc-cliente','orc-fone','orc-end','orc-equip','orc-data'].forEach(id => document.getElementById(id).value = ''); toast('Orçamento salvo e sincronizado'); renderAll(); }
-    function convertToOS(orcId) { const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return; if (orc.osId) return toast(`Já convertido em ${orc.osId}`); const osId = nextCode('OS', db.os); db.os.unshift({ id: osId, cliente: orc.cliente, fone: orc.fone || '', endereco: orc.endereco || '', equip: orc.equip || '', tipo: 'Bancada', status: 'Aberta', data: orc.data || '', hora: '', problema: `Convertido de ${orc.id}: ` + (orc.itens || []).map(i => `${i.desc} (R$${i.val.toFixed(2)})`).join(', '), solucoes: '', redes: [] }); orc.osId = osId; saveDB(db); toast(`Convertido em ${osId}`); switchTab('os'); }
-    function saveOS() { const db = loadDB(), editId = document.getElementById('os-edit-id').value, cliente = document.getElementById('os-cliente').value.trim(); if (!cliente) return toast('Informe o cliente'); const fone = document.getElementById('os-fone').value.trim(), endereco = document.getElementById('os-end').value.trim(); upsertCliente(db, cliente, fone, endereco); const payload = { id: editId || nextCode('OS', db.os), cliente, fone, endereco, equip: document.getElementById('os-equip').value.trim(), tipo: document.getElementById('os-tipo').value, status: document.getElementById('os-status').value, data: document.getElementById('os-data').value, hora: document.getElementById('os-hora').value, problema: document.getElementById('os-problema').value.trim(), solucoes: document.getElementById('os-solucoes').value.trim(), redes: editId ? (db.os.find(x => x.id === editId)?.redes || []) : [] }; if (editId) { const idx = db.os.findIndex(x => x.id === editId); db.os[idx] = payload; } else { db.os.unshift(payload); } saveDB(db); clearOSForm(); toast('OS salva e sincronizada'); renderAll(); }
-    function editOS(id) { const db = loadDB(), o = db.os.find(x => x.id === id); if (!o) return; document.getElementById('os-edit-id').value = o.id; document.getElementById('os-num').textContent = o.id; document.getElementById('os-cliente').value = o.cliente || ''; document.getElementById('os-fone').value = o.fone || ''; document.getElementById('os-end').value = o.endereco || ''; document.getElementById('os-equip').value = o.equip || ''; document.getElementById('os-tipo').value = o.tipo || 'Bancada'; document.getElementById('os-status').value = o.status || 'Aberta'; document.getElementById('os-data').value = o.data || ''; document.getElementById('os-hora').value = o.hora || ''; document.getElementById('os-problema').value = o.problema || ''; document.getElementById('os-solucoes').value = o.solucoes || ''; switchTab('os'); }
-    function clearOSForm() { document.getElementById('os-edit-id').value = ''; ['os-cliente','os-fone','os-end','os-equip','os-data','os-hora','os-problema','os-solucoes'].forEach(id => document.getElementById(id).value = ''); renderAll(); }
+    function convertToOS(orcId) { const db = loadDB(), orc = db.orcamentos.find(o => o.id === orcId); if (!orc) return; if (orc.osId) return toast(`Já convertido em ${orc.osId}`); const osId = nextCode('OS', db.os); const itensTxt = (orc.itens || []).map(i => `${i.desc} (R$${i.val.toFixed(2)})`).join(', '); db.os.unshift({ id: osId, cliente: orc.cliente, fone: orc.fone || '', endereco: orc.endereco || '', equip: orc.equip || '', tipo: 'Bancada', status: 'Aberta', data: orc.data || '', hora: '', servico: itensTxt || `Convertido de ${orc.id}`, problema: '', solucoes: '', redes: [] }); orc.osId = osId; saveDB(db); toast(`Convertido em ${osId}`); switchTab('os'); }
+    function saveOS() { const db = loadDB(), editId = document.getElementById('os-edit-id').value, cliente = document.getElementById('os-cliente').value.trim(); if (!cliente) return toast('Informe o cliente'); const fone = document.getElementById('os-fone').value.trim(), endereco = document.getElementById('os-end').value.trim(); upsertCliente(db, cliente, fone, endereco); const payload = { id: editId || nextCode('OS', db.os), cliente, fone, endereco, equip: document.getElementById('os-equip').value.trim(), tipo: document.getElementById('os-tipo').value, status: document.getElementById('os-status').value, data: document.getElementById('os-data').value, hora: document.getElementById('os-hora').value, servico: document.getElementById('os-servico').value.trim(), problema: document.getElementById('os-problema').value.trim(), solucoes: document.getElementById('os-solucoes').value.trim(), redes: editId ? (db.os.find(x => x.id === editId)?.redes || []) : [] }; if (editId) { const idx = db.os.findIndex(x => x.id === editId); db.os[idx] = payload; } else { db.os.unshift(payload); } saveDB(db); clearOSForm(); toast('OS salva e sincronizada'); renderAll(); }
+    function editOS(id) { const db = loadDB(), o = db.os.find(x => x.id === id); if (!o) return; document.getElementById('os-edit-id').value = o.id; document.getElementById('os-num').textContent = o.id; document.getElementById('os-cliente').value = o.cliente || ''; document.getElementById('os-fone').value = o.fone || ''; document.getElementById('os-end').value = o.endereco || ''; document.getElementById('os-equip').value = o.equip || ''; document.getElementById('os-tipo').value = o.tipo || 'Bancada'; document.getElementById('os-status').value = o.status || 'Aberta'; document.getElementById('os-data').value = o.data || ''; document.getElementById('os-hora').value = o.hora || ''; document.getElementById('os-servico').value = o.servico || ''; document.getElementById('os-problema').value = o.problema || ''; document.getElementById('os-solucoes').value = o.solucoes || ''; switchTab('os'); }
+    function clearOSForm() { document.getElementById('os-edit-id').value = ''; ['os-cliente','os-fone','os-end','os-equip','os-data','os-hora','os-servico','os-problema','os-solucoes'].forEach(id => document.getElementById(id).value = ''); renderAll(); }
     function shiftMonth(delta) { calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1); renderCalendar(); }
     function goToday() { const now = new Date(); calCursor = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = todayStr(); renderCalendar(); }
     function startFromSelectedDate(kind) { if (kind === 'os') { clearOSForm(); document.getElementById('os-data').value = selectedDate; switchTab('os'); } else { document.getElementById('orc-data').value = selectedDate; switchTab('orcamentos'); } }
@@ -687,7 +743,7 @@
     function attachNetToOS() { if (!lastNetReport) return toast('Execute um teste primeiro'); const osId = document.getElementById('net-os-select').value, obs = document.getElementById('net-obs').value.trim(), db = loadDB(), o = db.os.find(x => x.id === osId); if (!o) return toast('Selecione uma OS'); o.redes = o.redes || []; o.redes.unshift({ ...lastNetReport, obs }); saveDB(db); toast(`Anexado em ${osId}`); }
     function normalizeBRPhone(raw) { const digits = String(raw || '').replace(/\D/g, ''); if (!digits) return ''; if (digits.startsWith('55') && digits.length >= 12) return digits; return `55${digits}`; }
     function buildOrcWhatsAppText(orc) { const emp = loadDB().empresa, itens = orc.itens || [], total = itens.reduce((s, i) => s + Number(i.val || 0), 0), linhas = itens.length ? itens.map(i => `- ${i.desc}: R$ ${Number(i.val || 0).toFixed(2)}`).join('\n') : '- Itens a confirmar'; return [`*${emp.nome || 'SCR-Tech Informatica'} — Orçamento ${orc.id}*`, emp.fone ? `Contato: ${emp.fone}` : null, `Cliente: ${orc.cliente || '-'}`, `Equipamento: ${orc.equip || '-'}`, `Status: ${orc.status || 'Aberto'}`, orc.data ? `Data ref.: ${orc.data}` : null, '', '*Itens:*', linhas, `*Total: R$ ${total.toFixed(2)}*`].filter(Boolean).join('\n'); }
-    function buildOSWhatsAppText(os) { const db = loadDB(), emp = db.empresa, net = (os.redes && os.redes[0]) ? os.redes[0] : null; return [`*${emp.nome || 'SCR-Tech Informatica'} — Ordem de Serviço ${os.id}*`, emp.fone ? `Contato: ${emp.fone}` : null, `Cliente: ${os.cliente || '-'}`, os.endereco ? `Endereço: ${os.endereco}` : null, `Equipamento: ${os.equip || '-'} (${os.tipo || 'Bancada'})`, `Status: ${os.status || 'Aberta'}`, os.data ? `Agendamento: ${os.data}${os.hora ? ' às ' + os.hora : ''}` : null, '', `*Problema relatado:* ${os.problema || '-'}`, `*Possíveis soluções:* ${os.solucoes || '-'}`, net ? `Rede (${net.dataHora}): média ${net.mediaMs ?? 'falha'} ms | GW ${net.gateway || '-'}${net.obs ? ' | ' + net.obs : ''}` : null].filter(Boolean).join('\n'); }
+    function buildOSWhatsAppText(os) { const db = loadDB(), emp = db.empresa, net = (os.redes && os.redes[0]) ? os.redes[0] : null; return [`*${emp.nome || 'SCR-Tech Informatica'} — Ordem de Serviço ${os.id}*`, emp.fone ? `Contato: ${emp.fone}` : null, `Cliente: ${os.cliente || '-'}`, os.endereco ? `Endereço: ${os.endereco}` : null, `Equipamento: ${os.equip || '-'} (${os.tipo || 'Bancada'})`, `Status: ${os.status || 'Aberta'}`, os.data ? `Agendamento: ${os.data}${os.hora ? ' às ' + os.hora : ''}` : null, '', `*Serviço a ser feito:* ${os.servico || '-'}`, `*Problema relatado:* ${os.problema || '-'}`, `*Possíveis soluções:* ${os.solucoes || '-'}`, net ? `Rede (${net.dataHora}): média ${net.mediaMs ?? 'falha'} ms | GW ${net.gateway || '-'}${net.obs ? ' | ' + net.obs : ''}` : null].filter(Boolean).join('\n'); }
     async function shareWhatsApp(fone, texto) { const phone = normalizeBRPhone(fone); if (!phone) return copyText(texto, 'Sem WhatsApp — texto copiado'); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer'); }
     async function copyText(texto, msg = 'Texto copiado') { try { await navigator.clipboard.writeText(texto); toast(msg); } catch { toast('Não foi possível copiar'); } }
     function shareOrcWhatsApp(id) { const o = loadDB().orcamentos.find(x => x.id === id); if (o) shareWhatsApp(o.fone, buildOrcWhatsAppText(o)); }
@@ -701,11 +757,11 @@
       document.getElementById('orc-cliente-select').innerHTML = opts; document.getElementById('os-cliente-select').innerHTML = opts;
       document.getElementById('lista-clientes').innerHTML = db.clientes.map(c => `<div class="item"><div class="item-head"><strong>${escapeHtml(c.nome)}</strong><span class="muted mono">${escapeHtml(c.fone || 'Sem fone')}</span></div><div class="muted">${escapeHtml(c.endereco || 'Sem endereço')}</div></div>`).join('');
       document.getElementById('lista-orcamentos').innerHTML = db.orcamentos.map(o => { const total = (o.itens || []).reduce((s,i)=>s+i.val,0); return `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.equip || '')} • <span class="mono">R$ ${total.toFixed(2)}</span> ${o.data ? '• '+escapeHtml(o.data) : ''}</div><div class="row-actions">${o.osId ? `<span class="muted mono">OS: ${escapeHtml(o.osId)}</span>` : `<button class="small primary" onclick="convertToOS('${o.id}')">Converter em OS</button>`}<button class="small" onclick="printOrcPDF('${o.id}')">PDF</button><button class="small" onclick="shareOrcWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOrcText('${o.id}')">Copiar</button></div></div>`; }).join('');
-      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.fone || '')} ${o.endereco ? '• '+escapeHtml(o.endereco) : ''} • ${escapeHtml(o.equip || '')} ${o.data ? '• '+escapeHtml(o.data)+(o.hora ? ' '+escapeHtml(o.hora) : '') : ''}</div><div class="muted"><strong>Problema:</strong> ${escapeHtml(o.problema || '—')}</div><div class="muted"><strong>Possíveis soluções:</strong> ${escapeHtml(o.solucoes || '—')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button>${o.data ? `<button class="small" onclick="exportOStoPhoneCalendar('${o.id}')">Agenda celular</button>` : ''}<button class="small" onclick="printOSPDF('${o.id}')">PDF</button><button class="small" onclick="shareOSWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOSText('${o.id}')">Copiar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
+      document.getElementById('lista-os').innerHTML = db.os.map(o => `<div class="item"><div class="item-head"><strong>${escapeHtml(o.id)} • ${escapeHtml(o.cliente)}</strong><span class="${statusPillClass(o.status)}">${escapeHtml(o.status)}</span></div><div class="muted">${escapeHtml(o.fone || '')} ${o.endereco ? '• '+escapeHtml(o.endereco) : ''} • ${escapeHtml(o.equip || '')} (${escapeHtml(o.tipo || 'Bancada')}) ${o.data ? '• '+escapeHtml(o.data)+(o.hora ? ' '+escapeHtml(o.hora) : '') : ''}</div><div class="muted"><strong>Serviço a ser feito:</strong> ${escapeHtml(o.servico || '—')}</div><div class="muted"><strong>Problema:</strong> ${escapeHtml(o.problema || '—')}</div><div class="muted"><strong>Possíveis soluções:</strong> ${escapeHtml(o.solucoes || '—')}</div><div class="row-actions"><button class="small" onclick="editOS('${o.id}')">Editar / Agendar</button>${o.data ? `<button class="small" onclick="exportOStoPhoneCalendar('${o.id}')">Agenda celular</button>` : ''}<button class="small" onclick="printOSPDF('${o.id}')">PDF</button><button class="small" onclick="shareOSWhatsApp('${o.id}')">WhatsApp</button><button class="small ghost" onclick="copyOSText('${o.id}')">Copiar</button><span class="muted mono">Redes: ${(o.redes||[]).length}</span></div></div>`).join('');
       document.getElementById('net-os-select').innerHTML = db.os.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.id)} — ${escapeHtml(o.cliente)}</option>`).join('');
       renderCalendar();
     }
-    function exportBackup() { const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.6-${todayStr()}.json`; a.click(); }
+    function exportBackup() { const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `scrtech-v2.7-${todayStr()}.json`; a.click(); }
     function importBackup(ev) { const file = ev.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { const parsed = normalizeDB(JSON.parse(reader.result)); saveDB(parsed); toast('Backup importado e sincronizado'); renderAll(); }; reader.readAsText(file); }
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
     window.addEventListener('online', () => connectCloudSync());
